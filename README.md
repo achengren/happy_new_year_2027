@@ -4,6 +4,8 @@ A desktop WebGL 2 greeting for 2027. [Play on GitHub Pages](https://achengren.gi
 
 Click the sleeping sheep once. It wakes up, looks around, follows the snow to a bell, and pulls the cord. The camera follows the fireworks into the sky and returns to the snow. Click the sky for more fireworks or use Replay to start over.
 
+Click the snow or use WASD or the arrow keys to take control. After four idle seconds on the first walk, the sheep resumes looking for the bell. After the fireworks you can keep exploring the clearing. Click the bell to play the sequence again.
+
 Dress Up offers eight scarf colors. The browser remembers the selected color locally.
 
 ## Local preview

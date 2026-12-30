@@ -231,7 +231,7 @@ aside {
   text-align: left;
   z-index: 2;
 }
-.play:not(.return) aside {
+.play:not(.return):has(#hint[hidden]) aside {
   display: none;
 }
 #style {
@@ -272,4 +272,12 @@ aside {
 }
 output {
   font: italic 19px Story;
+}
+
+footer {
+  bottom: 2.5%;
+}
+#hint {
+  margin-top: 1.6vh;
+  text-shadow: 0 1px 4px #061444;
 }

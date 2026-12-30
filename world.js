@@ -91,7 +91,7 @@ export function world(canvas) {
   ball(arm, white, 0.24, 0, 0, 0.44, 0.277, 0.274);
   const grip = group(arm, 0.56, 0, 0.17);
   ball(grip, 0x633849, 0, 0, 0, 0.234, 0.225, 0.247);
-  // The bell and pull ring stay on the same branch throughout the scene.
+  // An ornament on the front of the snow-covered tree.
   const tree = group(base, 5.24, 0, -0.38);
   tree.scale.set(1, 0.77, 1);
   shadow(tree, 5.4, 4, 0.02).material.opacity = 0.6;
@@ -171,39 +171,47 @@ export function world(canvas) {
     0,
     6.19,
   );
-  line(base, 0x70321f, 0.083, [
-    [5.2, 3.53, 0.1],
-    [4.24, 4.06, 0.76],
-    [3.16, 4.21, 1.03],
+  // Project pointer rays onto the moonlit snow below the character.
+  const frost = paint(512, (g, n) => {
+    const grad = g.createRadialGradient(256, 256, 0, 256, 256, 256);
+    grad.addColorStop(0, "#b2c9ff80");
+    grad.addColorStop(1, "#879ceb00");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, n, n);
+  });
+  const ground = mesh(
+    base,
+    new T.PlaneGeometry(60, 10),
+    new T.MeshBasicMaterial({
+      map: frost,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  ground.rotation.x = -pi / 2;
+  ground.renderOrder = -1;
+  const marker = mesh(
+    base,
+    new T.RingGeometry(0.26, 0.31, 40),
+    new T.MeshBasicMaterial({ color: 0xffeba9, transparent: true }),
+  );
+  marker.rotation.x = -pi / 2;
+  marker.visible = false;
+  line(base, red, 0.045, [
+    [4.69, 3.29, 0.27],
+    [4.38, 3.37, 0.72],
+    [4.17, 3.32, 1.12],
   ]);
-  line(base, white, 0.064, [
-    [4.86, 3.83, 0.45],
-    [4.2, 4.16, 0.76],
-    [3.18, 4.3, 1.03],
-  ]);
-  for (let i = 0; i < 6; i++) {
-    const twig = ball(
-      base,
-      0x106051,
-      3.68 + i * 0.17,
-      4.13 - i * 0.045,
-      1,
-      0.18,
-      0.078,
-      0.125,
-    );
-    twig.rotation.z = i % 2 ? 0.62 : -0.65;
-  }
-  const bell = group(base, 3.39, 4.16, 1.03);
-  bell.scale.setScalar(0.48);
+  const bell = group(base, 4.17, 3.32, 1.12);
+  bell.scale.setScalar(0.39);
   mesh(bell, new T.TorusGeometry(0.32, 0.058, 10, 36), gold, 0, -0.21);
   for (const side of [-1, 1])
     ball(bell, red, side * 0.35, -0.22, 0.21, 0.4, 0.21, 0.16).rotation.z =
       side * 0.4;
   ball(bell, red, 0, -0.22, 0.32, 0.18);
-  const cord = group(base, 3.39, 2.73, 1.03);
-  mesh(cord, new T.CylinderGeometry(0.033, 0.033, 1.03, 12), red, 0, -0.515);
-  mesh(cord, new T.TorusGeometry(0.163, 0.039, 12, 42), gold, 0, -1.17);
+  const cord = group(base, 4.17, 2.18, 1.12);
+  mesh(cord, new T.CylinderGeometry(0.033, 0.033, 0.63, 12), red, 0, -0.315);
+  mesh(cord, new T.TorusGeometry(0.163, 0.039, 12, 42), gold, 0, -0.78);
   const profile = [
     [1.13, -2.66],
     [1.19, -2.61],
@@ -406,6 +414,12 @@ export function world(canvas) {
     tree,
     flash,
     hit,
+    marker,
+    groundAt(x, y) {
+      ray.setFromCamera({ x: x * 2 - 1, y: 1 - 2 * y }, camera);
+      if (ray.intersectObjects([bell, cord]).length) return "bell";
+      return ray.intersectObject(ground)[0]?.point;
+    },
     draw(angle, yaw, pan) {
       camera.position.set(
         yaw,

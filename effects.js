@@ -200,8 +200,8 @@ export function effects(sky, snow) {
       flash = 1;
       for (let i = 0; i < 70; i++)
         dust.push({
-          x: W / 2 + 0.339 * H,
-          y: H * 0.51,
+          x: W / 2 + 0.417 * H,
+          y: H * 0.56,
           vx: random() * 400 - 200,
           vy: -random() * 400,
           age: 0,
