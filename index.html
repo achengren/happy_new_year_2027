@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>One Little Leap · 2027</title>
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <canvas id="sky"></canvas><canvas id="stage"></canvas
+    ><canvas id="snow"></canvas>
+    <header>
+      <small>✦　 2 0 2 7　 ✦</small>
+      <h1>One <i>Little</i> Leap</h1>
+    </header>
+    <div id="numbers"></div>
+    <div id="zz">z <b>z</b> <strong>Z</strong></div>
+    <div id="saying"></div>
+    <div id="ending">
+      <small>✦　 HAPPY NEW YEAR　 ✦</small>
+      <h1>2027</h1>
+      <p>May 2027 be kind to you.</p>
+    </div>
+    <nav>
+      <button id="again" title="Replay" aria-label="Replay" hidden>
+        <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" /></svg>
+      </button>
+      <button id="mute" title="Sound" aria-label="Sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3Z" />
+          <path id="waves" d="M16 9q3 3 0 6M19 6q6 6 0 12" />
+          <path id="off" d="M16 10l5 5m0-5-5 5" />
+        </svg>
+      </button>
+    </nav>
+    <footer>
+      <button id="wake" disabled>
+        <svg viewBox="0 0 24 24">
+          <rect x="5" y="2" width="14" height="20" rx="7" />
+          <path d="M12 6v4" /></svg
+        ><span>Just a moment…</span>
+      </button>
+      <button id="lucky" hidden>✦　A little luck</button>
+      <div id="hint" hidden>Click the sky for fireworks　·　Drag the sheep</div>
+    </footer>
+    <div id="fortune" hidden>
+      <small>✦　 YOUR 2027 FORTUNE　 ✦</small>
+      <p></p>
+    </div>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
