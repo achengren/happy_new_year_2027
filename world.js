@@ -1,8 +1,9 @@
+import { village } from "./village.js";
 import * as T from "./assets/three.module.min.js";
 const pi = Math.PI;
 export function world(canvas) {
   const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-9, 9, 5, -5, 0.1, 90);
+    camera = new T.PerspectiveCamera(32.8, innerWidth / innerHeight, 0.1, 110);
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -172,24 +173,27 @@ export function world(canvas) {
     6.19,
   );
   // Project pointer rays onto the moonlit snow below the character.
-  const frost = paint(512, (g, n) => {
-    const grad = g.createRadialGradient(256, 256, 0, 256, 256, 256);
-    grad.addColorStop(0, "#b2c9ff80");
-    grad.addColorStop(1, "#879ceb00");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, n, n);
-  });
-  const ground = mesh(
+  const { ground, glow: light } = village({
+    scene,
     base,
-    new T.PlaneGeometry(60, 10),
-    new T.MeshBasicMaterial({
-      map: frost,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  ground.rotation.x = -pi / 2;
-  ground.renderOrder = -1;
+    mesh,
+    ball,
+    group,
+    paint,
+    shadow,
+  });
+  light(tree, 0, 6.19, 0.18, 1.5);
+  for (const child of tree.children)
+    for (const dot of child.children) {
+      if (dot.material === glow && dot.position.z > 0)
+        light(
+          child,
+          dot.position.x,
+          dot.position.y,
+          dot.position.z + 0.06,
+          0.25,
+        );
+    }
   const marker = mesh(
     base,
     new T.RingGeometry(0.26, 0.31, 40),
@@ -381,8 +385,7 @@ export function world(canvas) {
     prints.push(track);
   }
   function resize() {
-    camera.right = (innerWidth / innerHeight) * 5;
-    camera.left = -camera.right;
+    camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
     renderer.setSize(innerWidth, innerHeight, false);
@@ -420,13 +423,13 @@ export function world(canvas) {
       if (ray.intersectObjects([bell, cord]).length) return "bell";
       return ray.intersectObject(ground)[0]?.point;
     },
-    draw(angle, yaw, pan) {
+    draw(angle, follow, pan) {
       camera.position.set(
-        yaw,
-        20 * Math.sin(angle) + pan,
-        20 * Math.cos(angle),
+        follow * 0.58,
+        1.14 + sheep.position.z * 0.06,
+        17 + sheep.position.z * 0.4,
       );
-      camera.lookAt(0, pan, 0);
+      camera.lookAt(follow * 0.35, pan, -0.12);
       renderer.render(scene, camera);
     },
   };

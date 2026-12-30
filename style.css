@@ -17,7 +17,14 @@
 body {
   margin: 0;
   overflow: hidden;
-  background: #020937;
+  background: radial-gradient(
+      ellipse at 50% 80%,
+      #696ab9,
+      #192f93 47%,
+      #070e45 85%,
+      #03092a
+    )
+    fixed;
   color: #fff5da;
   font: 2vh Round;
   text-align: center;
@@ -199,10 +206,14 @@ footer {
 body:before {
   content: "";
   position: fixed;
-  inset: 0;
-  background: url(assets/night.png) center/100% 100% no-repeat;
-  transform: translateY(var(--lift, 0));
-  mask-image: linear-gradient(transparent, #000 10%);
+  left: 73%;
+  top: 11%;
+  width: 8vh;
+  height: 8vh;
+  border-radius: 50%;
+  box-shadow: 1.8vh 1.55vh 0 -0.25vh #ffe79c;
+  filter: drop-shadow(0 0 1vh #ffae33);
+  transform: translateY(var(--lift, 0)) rotate(17deg);
 }
 #zz {
   left: calc(50% - 7vh);

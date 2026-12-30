@@ -55,8 +55,8 @@ function free() {
 function limit(x, z) {
   const edge = (innerWidth / innerHeight) * 5 - 1.35;
   return {
-    x: Math.max(-edge, Math.min(edge, 3.05, x)),
-    z: Math.max(-1.75, Math.min(4, z)),
+    x: Math.max(-Math.min(6, edge), Math.min(edge, 3.05, x)),
+    z: Math.max(-2.6, Math.min(3.75, z)),
   };
 }
 function steer() {
@@ -238,7 +238,7 @@ stage.onclick = (e) => {
       pet = t;
       fx.pop();
     }
-  } else if (point && y > 0.68) {
+  } else if (point && y > 0.66) {
     steer();
     target = limit(point.x, point.z);
     w.marker.position.set(target.x, 0.05, target.z);
@@ -310,7 +310,7 @@ function frame(now) {
     0.28 * hop +
     0.23 * happy;
   const scale =
-    1.13 - 0.18 * smooth(time / 1.48) - 0.17 * returning + 0.045 * pz;
+    1.13 - 0.18 * smooth(time / 1.48) - 0.17 * returning + 0.009 * pz;
   base.position.y = -2.73;
   sheep.position.set(px, jump + 0.045, pz);
   sheep.scale.set(
@@ -375,7 +375,7 @@ function frame(now) {
       getComputedStyle(label).fontSize,
     );
   }
-  w.draw(0.31, 0, pan * 7.35);
+  w.draw(0, (px + 1.79) * awake * (1 - pan), pan * 7.35);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
