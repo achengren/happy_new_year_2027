@@ -14,152 +14,132 @@ const {
   sheep,
   head,
   tail,
-  ears,
   eyes,
+  ears,
   legs,
   base,
-  hammer,bell,tower,clapper,
+  arm,
+  cord,
+  bell,
+  clapper,
   contact,
-  buddy,
   flash,
 } = w;
-const pi = Math.PI,
-  sin = Math.sin,
-  clamp = (x) => Math.min(1, Math.max(0, x)),
-  smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
-let mode = "sleep",
-  t = 0,
+const sin = Math.sin,
+  clamp = (x) => Math.min(1, Math.max(0, x));
+const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
+const hill = (x) => (x <= 0 || x >= 1 ? 0 : sin(Math.PI * x));
+let t = 0,
   last = performance.now(),
-  reaction = -10,
-  queued=0, strikes=0, swing=-10, impact=-10, finish=Infinity,
-  action = 0,
-  mx = 0,
-  my = 0,
-  drag = null,
-  vy = 0,
-  height = 0,
-  offset = 0,
-  luck = 0,
-  until = 0,
-  quiet = 0;
-let count = 0;
-const fortunes = [
-  "Unexpected good things ahead.",
-  "More snacks, less stress.",
-  "Many excellent naps await.",
-  "A little extra luck on Tuesdays.",
-  "Good food. Good sleep. Good vibes.",
-  "Your next big leap will land just right.",
-  "I hope this made you smile.",
-];
-function say(text) {
-  if ($("saying").textContent !== text) $("saying").textContent = text;
+  playing = false,
+  pet = -5,
+  mouse = 0,
+  nextShow = 13;
+const ringAt = 4.1;
+const palette = {
+  "Cherry Red": "#d91e38",
+  Strawberry: "#f49db5",
+  Tangerine: "#f28c48",
+  Buttercup: "#f5ce72",
+  Mint: "#62d7b2",
+  "Sky Blue": "#69b0ff",
+  Lavender: "#ab8cee",
+  "Oat Milk": "#e8d2ae",
+};
+function color(name) {
+  const shade = palette[name];
+  w.fabric.color.set(shade);
+  $("style").querySelector("span").style.background = shade;
+  $("choice").textContent = name;
+  for (const swatch of $("colors").children)
+    swatch.setAttribute("aria-pressed", swatch.title === name);
 }
-function start() {
-  mode = "story";
+for (const [name, shade] of Object.entries(palette)) {
+  const swatch = document.createElement("button");
+  swatch.style.background = shade;
+  swatch.title = name;
+  swatch.setAttribute("aria-label", name);
+  swatch.onclick = () => {
+    color(name);
+    pet = t;
+    fx.pop(700, 0.2, 960);
+    try {
+      localStorage.setItem("scarf", name);
+    } catch {}
+  };
+  $("colors").append(swatch);
+}
+color("Cherry Red");
+try {
+  const saved = localStorage.getItem("scarf");
+  if (Object.hasOwn(palette, saved)) color(saved);
+} catch {}
+function showMenu(show) {
+  $("palette").hidden = !show;
+  $("style").setAttribute("aria-expanded", show);
+}
+$("style").onclick = () => showMenu($("palette").hidden);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") showMenu(false);
+});
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest("aside")) showMenu(false);
+});
+function reset(run) {
+  playing = run;
   t = 0;
-  document.body.className = "play";
+  pet = -5;
+  nextShow = 13;
   fx.clear();
-  $("wake").hidden = true;
-  $("again").hidden = false;
-  $("lucky").hidden = $("hint").hidden = $("fortune").hidden = true;
-  drag = null;
-  offset = height = vy = 0;
-  swing=impact=reaction=-10;finish=Infinity;queued=strikes=0;
-  count = quiet = 0;
-  say("");
-  fx.pop(260, 0.32, 1050);
+  showMenu(false);
+  document.body.className = run ? "play" : "";
+  $("again").hidden = !run;
+  $("wake").hidden = run;
+  $("hint").hidden = true;
+  if (run) fx.pop(240, 0.3, 920);
 }
 $("wake").disabled = false;
 $("wake").querySelector("span").textContent = "Click to wake up";
-$("wake").onclick = start;
-$("again").onclick = () => {
-  start();
-  mode = "sleep";
-  document.body.className = "";
-  $("wake").hidden = false;
-  $("again").hidden = true;
-  $("numbers").textContent = "";
-};
+$("wake").onclick = () => reset(true);
+$("again").onclick = () => reset(false);
 $("mute").onclick = () => $("mute").setAttribute("aria-pressed", fx.toggle());
-$("lucky").onclick = () => {
-  $("fortune").querySelector("p").textContent =
-    fortunes[luck++ % fortunes.length];
-  $("fortune").hidden = false;
-  until = t + 3;
-  fx.pop(1250, 0.42, 880);
-};
-const coords = (e) => [e.clientX / innerWidth, e.clientY / innerHeight];
 stage.onpointermove = (e) => {
-  const [x, y] = coords(e);
-  mx = x - 0.5;
-  my = y - 0.5;
-  if (mode === "final") fx.trail(x, y);
-  if (drag) {
-    if (Math.hypot(x - drag.x, y - drag.y) > 0.012) drag.moved = true;
-    if (drag.moved) {
-      offset = Math.max(
-        -wLimit(),
-        Math.min(
-          wLimit(),
-          drag.ox + ((x - drag.x) * 10 * innerWidth) / innerHeight,
-        ),
-      );
-      height = Math.max(0, Math.min(5, drag.oy + (drag.y - y) * 10));
-      vy = 0;
+  const x = e.clientX / innerWidth,
+    y = e.clientY / innerHeight;
+  mouse = x - 0.5;
+  stage.style.cursor = w.hit(x, y)
+    ? "pointer"
+    : playing && t > ringAt
+      ? "crosshair"
+      : "default";
+  if (playing && t > ringAt) fx.trail(x, y);
+};
+stage.onclick = (e) => {
+  const x = e.clientX / innerWidth,
+    y = e.clientY / innerHeight;
+  if (w.hit(x, y)) {
+    if (!playing) reset(true);
+    else if (t > 14) {
+      pet = t;
+      fx.pop();
     }
-  }
-  stage.style.cursor = drag
-    ? "grabbing"
-    : w.hit(x, y)
-      ? "grab"
-      : mode === "final"
-        ? "crosshair"
-        : "pointer";
+  } else if (playing && t > ringAt) fx.launch(x, y);
 };
-function wLimit() {
-  return (innerWidth / innerHeight) * 5 - 1.7;
-}
-stage.onpointerdown = (e) => {
-  if (e.button !== 0) return;
-  const [x, y] = coords(e);
-  if (mode === "sleep") {
-    start();
-    return;
-  }
-  if (mode === "story") {
-    if(strikes+queued<3)queued++
-    else if(t>finish+.65)fx.launch(x,y,.8)
-    return;
-  }
-  $("fortune").hidden = true;
-  stage.setPointerCapture(e.pointerId);
-  drag = { x, y, ox: offset, oy: height, at: t, animal: w.hit(x, y) };
-  if (!drag.animal) {
-    drag = null;
-    stage.dataset.at = t;
-  }
-};
-stage.onpointerup = (e) => {
-  if (mode !== "final") return;
-  const [x, y] = coords(e);
-  if (drag) {
-    if (!drag.moved) {
-      action = count++ % 5;
-      reaction = t;
-      vy = action === 2 ? 6 : 3;
-      fx.pop(350 + action * 100, 0.25, 850);
-    }
-    drag = null;
-  } else if (stage.dataset.at) {
-    fx.launch(x, y, 0.88 + Math.min(1, t - Number(stage.dataset.at)));
-    delete stage.dataset.at;
-  }
-};
-stage.onpointercancel = () => {
-  drag = null;
-  delete stage.dataset.at;
-};
+const fireworks = [
+  [0.08, 0.71, 0.32],
+  [0.63, 0.23, 0.29],
+  [1.04, 0.81, 0.19],
+  [1.5, 0.5, 0.35],
+  [2.12, 0.15, 0.4],
+  [2.75, 0.75, 0.49],
+  [3.4, 0.2, 0.21],
+  [4.1, 0.87, 0.36],
+  [4.55, 0.68, 0.19],
+  [5.3, 0.31, 0.49],
+  [6.05, 0.15, 0.22],
+  [6.7, 0.8, 0.36],
+  [7.4, 0.23, 0.27],
+];
 function frame(now) {
   const dt = Math.min(0.08, (now - last) / 1000);
   last = now;
@@ -169,128 +149,97 @@ function frame(now) {
   }
   const prev = t;
   t += dt;
-  const sleep = mode === "sleep",
-    story = mode === "story",
-    final = mode === "final";
-  const bounce=(age,len)=>sin(pi*clamp(age/len))
-  if(story&&queued>0&&t-swing>.9&&t>.32){queued--;strikes++;swing=t}
-  if(story&&prev<swing+.32&&t>=swing+.32){
-    impact=t
-    fx.ring()
-    if(strikes===3)finish=t
+  const tick = now / 1000;
+  const time = playing ? t : -1;
+  const since = time - ringAt;
+  const pass = (a) => playing && prev < ringAt + a && t >= ringAt + a;
+  if (pass(0)) fx.ring();
+  for (const [a, x, y] of fireworks) if (pass(a)) fx.launch(x, y, 1.1);
+  if (pass(3.25)) document.body.classList.add("final");
+  if (pass(7.6)) document.body.classList.add("return");
+  if (since > 9.8) $("hint").hidden = false;
+  if (since > nextShow) {
+    nextShow += 3.4;
+    fx.launch(Math.random() < 0.5 ? 0.18 : 0.8, 0.16 + Math.random() * 0.26);
   }
-  const elapsed=t-finish
-  const rise=smooth((elapsed-.6)/1.35)
-  const startle=story?bounce(t,.6):0
-  const age=t-swing
-  const strike=smooth((age-.12)/.2)-smooth((age-.32)/.35)
-  const recoil=t-impact
-  const wave=sin(10*recoil)*Math.exp(-2.45*recoil)
-  let jump=.23*startle+.46*bounce(elapsed-.83,.97)
-  let msg=""
-  if(story){
-    if(strikes===0)msg="Click to ring the bell!"
-    else if(strikes<3&&age>1.45)msg=strikes===1?"Two more!":"One more!"
-    else if(elapsed>4&&elapsed<5.3)msg="Ta-da!"
-    for(const [a,x,y] of [[.52,.2,.28],[.93,.82,.25],[1.26,.5,.25],[2.45,.13,.36],[2.91,.78,.4],[3.56,.87,.18],[4.26,.25,.25],[5,.69,.22]]){
-      if(prev<finish+a&&t>=finish+a)fx.launch(x,y)
-    }
-    if(elapsed>3.28)document.body.classList.add("final")
-    if(elapsed>5.45){
-      mode="final"
-      $("lucky").hidden=$("hint").hidden=false
-    }
-  }
-  if (final) {
-    if (!drag) {
-      height += vy * dt - 8 * dt * dt;
-      vy -= 16 * dt;
-      if (height < 0) {
-        height = 0;
-        if (vy < -2.5) {
-          fx.pop(195, 0.21, 75);
-          vy *= -0.36;
-        } else vy = 0;
-      }
-      offset *= Math.exp(-dt * 2.6);
-    }
-    jump = height;
-    if (drag?.moved) msg = "Put me down!";
-    else if (t - reaction < 1.25)
-      msg = [
-        "Baa!",
-        "That tickles!",
-        "Hey!",
-        "Excuse me?!",
-        "Okay, one more time.",
-      ][action];
-    if (t > until) $("fortune").hidden = true;
-    if (t >= quiet) {
-      quiet = t + 4.3;
-      fx.launch(
-        Math.random() > 0.5 ? 0.8 : 0.18,
-        0.17 + Math.random() * 0.25,
-        0.7,
-      );
-    }
-  }
-  say(msg);
-  const digit=story&&recoil<1.22&&impact>=0?String(4-strikes+(age<.32?1:0)):""
-  if ($("numbers").textContent !== digit) $("numbers").textContent = digit;
-  const breathe = sin(now * 0.0026),
-    doze = sleep ? 1 : story ? 1 - smooth(t / 0.26) : 0;
-  const bob = final ? bounce(t - reaction, 1) : 0;
-  const squash=.09*bounce(age,.29)
-  const scale=1-.35*rise
-  base.position.y=-2.5-.13*rise
-  sheep.position.set(offset+(-1.95+.21*strike)*(1-rise),.04+jump,0)
+  const returning = smooth((since - 7.6) / 2.4);
+  const pan = smooth((since - 0.1) / 2.1) - returning;
+  document.body.style.setProperty("--lift", pan * 35 + "vh");
+  const walk = smooth((time - 1.32) / 1.95),
+    stride = walk * Math.PI * 10;
+  const travel = hill(walk),
+    reach = smooth((time - 3.32) / 0.49) - smooth((time - 4.16) / 0.44);
+  const hop = hill((time - 3.43) / 0.76);
+  const shake = since > 0 ? sin(since * 9) * Math.exp(-since * 1.68) : 0;
+  const awake = smooth(time / 0.42),
+    happy = hill((t - pet) / 0.66);
+  const jump =
+    0.23 * hill(time / 0.48) +
+    0.108 * Math.abs(sin(stride)) +
+    0.28 * hop +
+    0.23 * happy;
+  const scale = 1.13 - 0.16 * walk - 0.24 * returning;
+  base.position.y = -2.73;
+  sheep.position.set(-1.79 + 3.94 * walk - 2.15 * returning, jump + 0.045, 0);
   sheep.scale.set(
-    scale * (1 + squash * 0.66),
-    scale * (1 - 0.12 * doze + 0.018 * breathe - squash),
+    scale,
+    scale * (0.89 + 0.11 * awake + 0.016 * sin(tick * 2.9)),
     scale,
   );
-  sheep.rotation.z=story?-.105*strike+.05*wave:.14*bob*sin(t*13)
-  head.position.y = 2.02 - 0.24 * doze + 0.047 * breathe;
+  sheep.rotation.y = 1.09 * travel + 0.14 * reach;
+  sheep.rotation.z = 0.04 * sin(stride) * travel - 0.055 * reach + 0.09 * happy;
   head.rotation.set(
-    -0.21 + 0.08 * doze + 0.16 * my,
-    0.35*mx+.44*(1-doze)*(1-rise),
-    -0.16 * doze + 0.045 * sin(t * 2) + bob * 0.26,
+    -0.08 - 0.18 * awake - 0.27 * reach - 0.19 * hill(since / 1.65),
+    0.22 * mouse * (1 - awake + returning) -
+      0.64 * hill((time - 0.27) / 0.71) +
+      0.65 * hill((time - 0.9) / 0.91) +
+      0.51 * reach,
+    -0.14 * (1 - awake) +
+      0.045 * sin(tick * 2) +
+      0.21 * happy +
+      0.13 * hill((time - 0.88) / 0.6),
   );
-  tail.rotation.z = -.83+.17*sin(t*4)+.5*rise;
+  head.position.y = 1.82 + 0.2 * awake + 0.033 * sin(tick * 2.9);
+  tail.rotation.z =
+    -0.71 + 0.14 * sin(tick * 3) + travel * (0.55 + 0.2 * sin(stride));
   for (let i = 0; i < 2; i++) {
-    const side = i * 2 - 1;
     ears[i].rotation.z =
-      side *
-      (-0.32 + 0.12 * sin(t * 4) + 0.34 * startle + 0.38 * bob * sin(t * 24));
+      (i * 2 - 1) *
+      (-0.34 +
+        0.065 * sin(tick * 3) +
+        0.25 * jump +
+        0.13 * travel * sin(stride * 2));
     legs[i].rotation.x =
-      0.28 + doze + 0.46 * sin(t * 19 + i * pi) * Math.min(1, jump);
-    const closed = sleep || t % 3.56 < 0.115 || bob > 0.52;
+      0.16 + 0.85 * (1 - awake) + 0.81 * travel * sin(stride + i * Math.PI);
+    const closed = time < 0.11 || tick % 3.7 < 0.1 || happy > 0.7;
     eyes[i].lid.visible = closed;
     eyes[i].open.visible = !closed;
   }
-  tower.scale.setScalar(Math.max(.001,1-rise))
-  tower.visible=rise<1
-  bell.rotation.z=.32*wave+.012*sin(t*1.7)
-  clapper.rotation.z=-.7*wave
-  hammer.visible=story&&elapsed<1.4
-  hammer.scale.setScalar((.1+.9*smooth(t/.22))*(1-smooth((elapsed-.53)/.75)))
-  hammer.position.z=1-.43*strike
-  hammer.rotation.z=.97+.21*bounce(age,.16)-.408*strike+.034*sin(t*4)
-  contact.position.x=sheep.position.x
+  arm.rotation.z =
+    -1.34 +
+    0.22 * travel * sin(stride) +
+    reach * (2.21 - 0.71 * smooth((time - 3.81) / 0.31));
+  bell.rotation.z = 0.016 * sin(tick * 2) + 0.52 * shake;
+  clapper.rotation.z = -0.71 * shake;
+  cord.rotation.z = 0.08 * shake;
+  cord.position.x = 3.39 + 1.38 * sin(bell.rotation.z);
+  cord.scale.y = 1 + 0.22 * hill((time - 3.81) / 0.57) - 0.1 * reach;
+  contact.position.x = sheep.position.x;
   contact.scale.setScalar(scale);
-  contact.material.opacity = 0.84 / (1 + jump);
-
-  buddy.scale.setScalar(final ? smooth((elapsed-16)/4) : 0);
-  flash.intensity = fx.draw(now / 1000, dt) * 12;
-  if (story&&elapsed>1.78&&elapsed<4.2) {
+  contact.material.opacity = 0.78 / (1 + jump);
+  w.prints.forEach(
+    (p, i) => (p.visible = walk > (i + 0.6) / 10 && returning === 0),
+  );
+  flash.intensity = fx.draw(tick, dt) * 10 + 2 * hill((time - 0.91) / 0.9);
+  if (since > 1.83 && since < 4.21) {
     const label = $("ending").querySelector("h1");
     fx.gather(
-      (elapsed-1.78)/1.8,
+      (since - 1.83) / 1.66,
       label.getBoundingClientRect(),
       getComputedStyle(label).fontSize,
     );
   }
-  w.draw(.16+.03*rise,.5*mx)
+  w.draw(0.16, 0, pan * 7.35);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -1,8 +1,10 @@
-# One Little Leap
+# A Tiny Winter Tale
 
 A desktop WebGL 2 greeting for 2027. [Play on GitHub Pages](https://achengren.github.io/happy_new_year_2027/).
 
-Click to wake the sheep. Click three times to ring the bell. After the countdown, drag and drop the sheep, hold and release to launch larger fireworks, or draw a fortune. Leave the scene open for a snowy visitor.
+Click the sleeping sheep once. It wakes up, looks around, follows the snow to a bell, and pulls the cord. The camera follows the fireworks into the sky and returns to the snow. Click the sky for more fireworks or use Replay to start over.
+
+Dress Up offers eight scarf colors. The browser remembers the selected color locally.
 
 ## Local preview
 

@@ -17,7 +17,7 @@
 body {
   margin: 0;
   overflow: hidden;
-  background: #07154a url(assets/night.png) center/100% 100% fixed;
+  background: #020937;
   color: #fff5da;
   font: 2vh Round;
   text-align: center;
@@ -41,19 +41,15 @@ body:after {
 }
 header,
 #ending,
-#numbers,
 #zz,
-#saying,
 footer,
-nav,
-#fortune {
+nav {
   position: fixed;
   z-index: 1;
   pointer-events: none;
 }
 header,
 #ending,
-#numbers,
 footer {
   width: 100%;
   left: 0;
@@ -106,8 +102,7 @@ i {
   transform: translateY(20px);
   top: 10%;
 }
-#ending h1,
-#numbers {
+#ending h1 {
   font: 20vh/0.99 Story;
   color: #ffe8ac;
   text-shadow:
@@ -120,44 +115,6 @@ i {
 #ending p {
   font: italic 3.6vh Story;
   margin: 2vh 0;
-}
-#numbers {
-  top: 5%;
-}
-#saying,
-#fortune {
-  left: 50%;
-  translate: -50% 0;
-  top: 18%;
-  font: 4vh Story;
-  background: #fff5dc;
-  color: #232657;
-  border-radius: 3vh;
-  padding: 1.6vh 3.2vh;
-  box-shadow: 0 7px 30px #10195545;
-}
-#saying:empty {
-  display: none;
-}
-#saying:after {
-  content: "";
-  position: absolute;
-  bottom: -1vh;
-  left: 46%;
-  border: 1.5vh solid transparent;
-  border-top-color: #fff5dc;
-  border-bottom: 0;
-}
-#fortune {
-  top: 22%;
-  font-size: 3.5vh;
-  padding: 3vh 5vh;
-}
-#fortune small {
-  color: #a05b30;
-}
-#fortune p {
-  margin: 1vh 0;
 }
 nav {
   top: 4vh;
@@ -238,13 +195,81 @@ footer {
   opacity: 1;
   transform: none;
 }
-.final #saying {
-  top: 50%;
-  font-size: 2.6vh;
-}
-body:has(#fortune:not([hidden])) #ending {
-  opacity: 0;
-  transition: 0.1s;
-}
 
-#zz{left:calc(50% - 10vh);top:30%} header h1{font-size:min(10vh,6.5vw)} #numbers{font-size:14vh;top:10%}
+body:before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: url(assets/night.png) center/100% 100% no-repeat;
+  transform: translateY(var(--lift, 0));
+  mask-image: linear-gradient(transparent, #000 10%);
+}
+#zz {
+  left: calc(50% - 7vh);
+  top: 32%;
+}
+header h1 {
+  font-size: min(9vh, 6vw);
+}
+header {
+  top: 6%;
+}
+#ending {
+  top: 21%;
+  transition:
+    opacity 0.65s,
+    top 2s,
+    transform 0.6s;
+}
+.return #ending {
+  top: 6%;
+}
+aside {
+  position: fixed;
+  bottom: 4%;
+  left: 3vw;
+  text-align: left;
+  z-index: 2;
+}
+.play:not(.return) aside {
+  display: none;
+}
+#style {
+  background: #0a164aa3;
+  padding: 1.5vh 2.5vh;
+}
+#style span {
+  display: inline-block;
+  width: 1.6vh;
+  height: 1.6vh;
+  margin-right: 0.7vh;
+  border: 1px solid #fffd;
+  border-radius: 100%;
+}
+#palette {
+  border-radius: 24px;
+  background: #101945eb;
+  padding: 24px;
+  margin-bottom: 14px;
+  border: 1px solid #fff4;
+  box-shadow: 0 12px 40px #02093560;
+}
+#colors {
+  display: grid;
+  grid-template-columns: repeat(4, 30px);
+  gap: 14px;
+  margin: 20px 0;
+}
+#colors button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  box-shadow: inset 0 -4px 5px #0002;
+}
+#colors [aria-pressed="true"] {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+output {
+  font: italic 19px Story;
+}

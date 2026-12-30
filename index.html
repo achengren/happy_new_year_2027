@@ -2,18 +2,30 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>One Little Leap · 2027</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%94%94%3C/text%3E%3C/svg%3E"
+  />
+  <title>A Tiny Winter Tale · 2027</title>
   <link rel="stylesheet" href="style.css" />
   <body>
     <canvas id="sky"></canvas><canvas id="stage"></canvas
     ><canvas id="snow"></canvas>
     <header>
       <small>✦　 2 0 2 7　 ✦</small>
-      <h1>One <i>Little</i> Leap</h1>
+      <h1>A Tiny <i>Winter</i> Tale</h1>
     </header>
-    <div id="numbers"></div>
     <div id="zz">z <b>z</b> <strong>Z</strong></div>
-    <div id="saying"></div>
+    <aside>
+      <section id="palette" hidden>
+        <small>SCARF COLOR</small>
+        <div id="colors"></div>
+        <output id="choice"></output>
+      </section>
+      <button id="style" aria-expanded="false" aria-controls="palette">
+        <span></span> Dress Up
+      </button>
+    </aside>
     <div id="ending">
       <small>✦　 HAPPY NEW YEAR　 ✦</small>
       <h1>2027</h1>
@@ -38,13 +50,8 @@
           <path d="M12 6v4" /></svg
         ><span>Just a moment…</span>
       </button>
-      <button id="lucky" hidden>✦　A little luck</button>
-      <div id="hint" hidden>Click the sky for fireworks　·　Drag the sheep</div>
+      <div id="hint" hidden>Click the sky for fireworks</div>
     </footer>
-    <div id="fortune" hidden>
-      <small>✦　 YOUR 2027 FORTUNE　 ✦</small>
-      <p></p>
-    </div>
     <script type="module" src="main.js"></script>
   </body>
 </html>

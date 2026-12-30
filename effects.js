@@ -195,19 +195,46 @@ export function effects(sky, snow) {
     g.globalAlpha = 1;
   }
   return {
-    ring(){
-      flash=1
-      for(let i=0;i<70;i++)dust.push({x:W/2+.067*H,y:H*.62,vx:random()*400-200,vy:-random()*400,age:0,life:.45+random(),c:"#ffe69e"})
-      if(!on||!ac)return
-      const t=ac.currentTime
-      for(const [hz,level,life] of [[320,.11,3],[640,.065,2.8],[763,.044,1.9],[1283,.026,1.5],[1758,.017,.86],[2410,.01,.4]]){
-        const osc=ac.createOscillator(),gain=ac.createGain()
-        osc.frequency.value=hz
-        gain.gain.setValueAtTime(0,t)
-        gain.gain.linearRampToValueAtTime(level,t+.009)
-        gain.gain.exponentialRampToValueAtTime(.0001,t+life)
-        osc.connect(gain).connect(ac.destination)
-        osc.start(t);osc.stop(t+life)
+    ring() {
+      if (on && window.AudioContext) ac ??= new AudioContext();
+      flash = 1;
+      for (let i = 0; i < 70; i++)
+        dust.push({
+          x: W / 2 + 0.339 * H,
+          y: H * 0.51,
+          vx: random() * 400 - 200,
+          vy: -random() * 400,
+          age: 0,
+          life: 0.45 + random(),
+          c: "#ffe69e",
+        });
+      if (!on || !ac) return;
+      const t = ac.currentTime;
+      for (const [hz, level, life] of [
+        [320, 0.11, 3],
+        [640, 0.065, 2.8],
+        [763, 0.044, 1.9],
+        [1283, 0.026, 1.5],
+        [1758, 0.017, 0.86],
+        [2410, 0.01, 0.4],
+      ]) {
+        const osc = ac.createOscillator(),
+          gain = ac.createGain();
+        osc.frequency.value = hz * 2.5;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(level * 0.5, t + 0.009);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + life * 0.62);
+        osc.connect(gain).connect(ac.destination);
+        osc.start(t);
+        osc.stop(t + life * 0.62);
+        const echo = ac.createOscillator(),
+          fade = ac.createGain();
+        echo.frequency.value = hz * 2.51;
+        fade.gain.setValueAtTime(level * 0.21, t + 0.16);
+        fade.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + life * 0.42);
+        echo.connect(fade).connect(ac.destination);
+        echo.start(t + 0.16);
+        echo.stop(t + 0.16 + life * 0.42);
       }
     },
     draw,

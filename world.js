@@ -85,45 +85,186 @@ export function world(canvas) {
     return obj;
   }
   const base = group(scene, 0, -2.22),
-    tower = group(base,1.83),
     sheep = group(base);
-  const contact=shadow(base,4,3,.04)
-  shadow(tower,5.6,3.6,.03).material.opacity=.54
-  const wood=0x80352a
-  function beam(x,y,z,width,height,depth){
-    mesh(tower,new T.BoxGeometry(width,height,depth),wood,x,y,z)
+  const contact = shadow(base, 4, 3, 0.04);
+  const arm = group(sheep, 0.91, 0.91, 0.72);
+  ball(arm, white, 0.24, 0, 0, 0.44, 0.277, 0.274);
+  const grip = group(arm, 0.56, 0, 0.17);
+  ball(grip, 0x633849, 0, 0, 0, 0.234, 0.225, 0.247);
+  // The bell and pull ring stay on the same branch throughout the scene.
+  const tree = group(base, 5.24, 0, -0.38);
+  tree.scale.set(1, 0.77, 1);
+  shadow(tree, 5.4, 4, 0.02).material.opacity = 0.6;
+  mesh(tree, new T.CylinderGeometry(0.23, 0.32, 1.5, 20), 0x773329, 0, 0.75);
+  ball(tree, white, 0, 0.06, 0, 1.04, 0.26, 0.83);
+  for (let tier = 0; tier < 4; tier++) {
+    const y = 0.72 + tier * 1.1,
+      r = 1.93 - tier * 0.37;
+    const layer = group(tree, 0, y);
+    const skirt = (color, dy, size) => {
+      const points = [
+        [0, 0],
+        [0.93, 0.02],
+        [1, 0.12],
+        [0.95, 0.22],
+        [0.7, 0.52],
+        [0.44, 0.98],
+        [0, 1.91],
+      ];
+      const geo = new T.LatheGeometry(
+        points.map(([x, h]) => new T.Vector2(x * r * size, h)),
+        72,
+      );
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const a = Math.atan2(pos.getX(i), pos.getZ(i));
+        pos.setY(
+          i,
+          pos.getY(i) +
+            0.09 *
+              Math.sin(7 * a + tier) *
+              Math.hypot(pos.getX(i), pos.getZ(i)),
+        );
+      }
+      geo.computeVertexNormals();
+      mesh(layer, geo, color, 0, dy);
+    };
+    skirt(0x0b4b56, 0, 1);
+    skirt(0xb6cffa, 0.25, 0.91);
+    for (let i = 0; i <= 20; i++) {
+      const a = (i / 20 - 0.5) * pi,
+        b = Math.cos(a);
+      ball(
+        layer,
+        glow,
+        Math.sin(a) * r,
+        0.13 + 0.09 * r * Math.sin(7 * a + tier),
+        b * r,
+        0.044,
+      );
+      if (i % 4 === 2)
+        ball(
+          layer,
+          i % 8 === 2 ? red : gold,
+          0.88 * r * Math.sin(a),
+          0.46,
+          0.88 * r * b,
+          0.116,
+        );
+    }
   }
-  beam(1.62,2,-.16,.34,4.1,.44)
-  beam(.68,3.93,0,2.98,.32,.5)
-  line(tower,wood,.135,[[.55,3.88,-.22],[1.27,3.62,-.22],[1.62,2.63,-.22]])
-  for(const y of [.38,3.88])ball(tower,gold,1.62,y,.2,.132)
-  ball(tower,white,.68,4.11,0,1.56,.14,.35)
-  for(let i=0;i<10;i++)ball(tower,white,-.65+i*.30,4.1,.17,.23,.09+.05*Math.sin(i),.21)
-  ball(tower,white,1.65,.04,0,.77,.26,.59)
-  ball(tower,white,1.16,.05,.19,.44,.19,.36)
-  const bell=group(tower,0,3.84,0)
-  mesh(bell,new T.TorusGeometry(.235,.066,16,50),gold,0,-.23)
-  const profile=[[1.13,-2.66],[1.19,-2.61],[1.18,-2.54],[1.02,-2.41],[.91,-2.21],[.82,-1.91],[.76,-1.23],[.73,-1.01],[.64,-.8],[.44,-.61],[.18,-.54],[0,-.54]]
-  const brass=new T.MeshStandardMaterial({color:0xffad32,roughness:.29,metalness:.34,emissive:0x452000,side:T.DoubleSide})
-  mesh(bell,new T.LatheGeometry(profile.map(v=>new T.Vector2(...v)),96),brass)
-  mesh(bell,new T.CircleGeometry(1.135,80),0x592120,0,-2.65).rotation.x=pi/2
-  for(const [r,y,b] of [[1.15,-2.62,.075],[1.02,-2.4,.04],[.9,-2.18,.027],[.76,-1.14,.035],[.735,-1.01,.027],[.2,-.52,.06]]){
-    mesh(bell,new T.TorusGeometry(r,b,12,100),gold,0,y).rotation.x=pi/2
+  const ornament = new T.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = pi / 2 + (i * pi) / 5,
+      r = i % 2 ? 0.17 : 0.39;
+    ornament[i ? "lineTo" : "moveTo"](r * Math.cos(a), r * Math.sin(a));
   }
-  for(let i=0;i<16;i++)ball(bell,glow,.94*Math.cos(i*pi/8),-2.29,.94*Math.sin(i*pi/8),.033)
-  for(let i=0;i<3;i++){
-    const star=group(bell,(i-1)*.47,-1.67,i===1?.8:.65)
-    star.rotation.y=(i-1)*.65
-    for(let j=0;j<4;j++)ball(star,glow,0,0,0,.03,i===1?.31:.14,.03).rotation.z=j*pi/4
+  ornament.closePath();
+  mesh(
+    tree,
+    new T.ExtrudeGeometry(ornament, {
+      depth: 0.1,
+      bevelSize: 0.02,
+      bevelThickness: 0.025,
+    }),
+    glow,
+    0,
+    6.19,
+  );
+  line(base, 0x70321f, 0.083, [
+    [5.2, 3.53, 0.1],
+    [4.24, 4.06, 0.76],
+    [3.16, 4.21, 1.03],
+  ]);
+  line(base, white, 0.064, [
+    [4.86, 3.83, 0.45],
+    [4.2, 4.16, 0.76],
+    [3.18, 4.3, 1.03],
+  ]);
+  for (let i = 0; i < 6; i++) {
+    const twig = ball(
+      base,
+      0x106051,
+      3.68 + i * 0.17,
+      4.13 - i * 0.045,
+      1,
+      0.18,
+      0.078,
+      0.125,
+    );
+    twig.rotation.z = i % 2 ? 0.62 : -0.65;
   }
-  const clapper=group(bell,0,-2.63)
-  ball(clapper,wood,0,-.14,0,.054,.29,.054)
-  ball(clapper,gold,0,-.36,0,.218)
-  const hammer=group(sheep,.95,.64,1)
-  ball(hammer,wood,.72,0,0,.92,.067,.067)
-  const cap=group(hammer,1.37,0,0)
-  mesh(cap,new T.CylinderGeometry(.22,.22,.61,32),0xc86431)
-  for(const y of [-.24,.24])mesh(cap,new T.CylinderGeometry(.233,.233,.065,32),gold,0,y)
+  const bell = group(base, 3.39, 4.16, 1.03);
+  bell.scale.setScalar(0.48);
+  mesh(bell, new T.TorusGeometry(0.32, 0.058, 10, 36), gold, 0, -0.21);
+  for (const side of [-1, 1])
+    ball(bell, red, side * 0.35, -0.22, 0.21, 0.4, 0.21, 0.16).rotation.z =
+      side * 0.4;
+  ball(bell, red, 0, -0.22, 0.32, 0.18);
+  const cord = group(base, 3.39, 2.73, 1.03);
+  mesh(cord, new T.CylinderGeometry(0.033, 0.033, 1.03, 12), red, 0, -0.515);
+  mesh(cord, new T.TorusGeometry(0.163, 0.039, 12, 42), gold, 0, -1.17);
+  const profile = [
+    [1.13, -2.66],
+    [1.19, -2.61],
+    [1.18, -2.54],
+    [1.02, -2.41],
+    [0.91, -2.21],
+    [0.82, -1.91],
+    [0.76, -1.23],
+    [0.73, -1.01],
+    [0.64, -0.8],
+    [0.44, -0.61],
+    [0.18, -0.54],
+    [0, -0.54],
+  ];
+  const brass = new T.MeshStandardMaterial({
+    color: 0xffad32,
+    roughness: 0.29,
+    metalness: 0.34,
+    emissive: 0x452000,
+    side: T.DoubleSide,
+  });
+  mesh(
+    bell,
+    new T.LatheGeometry(
+      profile.map((v) => new T.Vector2(...v)),
+      96,
+    ),
+    brass,
+  );
+  mesh(bell, new T.CircleGeometry(1.135, 80), 0x592120, 0, -2.65).rotation.x =
+    pi / 2;
+  for (const [r, y, b] of [
+    [1.15, -2.62, 0.075],
+    [1.02, -2.4, 0.04],
+    [0.9, -2.18, 0.027],
+    [0.76, -1.14, 0.035],
+    [0.735, -1.01, 0.027],
+    [0.2, -0.52, 0.06],
+  ]) {
+    mesh(bell, new T.TorusGeometry(r, b, 12, 100), gold, 0, y).rotation.x =
+      pi / 2;
+  }
+  for (let i = 0; i < 16; i++)
+    ball(
+      bell,
+      glow,
+      0.94 * Math.cos((i * pi) / 8),
+      -2.29,
+      0.94 * Math.sin((i * pi) / 8),
+      0.033,
+    );
+  for (let i = 0; i < 3; i++) {
+    const star = group(bell, (i - 1) * 0.47, -1.67, i === 1 ? 0.8 : 0.65);
+    star.rotation.y = (i - 1) * 0.65;
+    for (let j = 0; j < 4; j++)
+      ball(star, glow, 0, 0, 0, 0.03, i === 1 ? 0.31 : 0.14, 0.03).rotation.z =
+        (j * pi) / 4;
+  }
+  const clapper = group(bell, 0, -1.5);
+  ball(clapper, 0x782810, 0, -0.76, 0, 0.076, 0.82, 0.076);
+  ball(clapper, gold, 0, -1.5, 0, 0.26);
   const wool = group(sheep, 0, 0.96),
     head = group(sheep, 0, 1.95, 0.32);
   ball(wool, white, 0, 0, 0, 1.19, 0.93, 0.96);
@@ -148,8 +289,8 @@ export function world(canvas) {
     legs.push(leg);
     ball(leg, skin, 0, -0.11, 0, 0.21, 0.35, 0.2);
     ball(leg, 0x573343, 0, -0.32, 0.11, 0.23, 0.2, 0.25);
-    ball(wool, white, s * 0.95, -0.15, 0.63, 0.33, 0.45, 0.31);
-    ball(wool, 0x623744, s * 0.95, -0.37, 0.77, 0.22, 0.24, 0.22);
+    if (s < 0) ball(wool, white, s * 0.95, -0.15, 0.63, 0.33, 0.45, 0.31);
+    if (s < 0) ball(wool, 0x623744, s * 0.95, -0.37, 0.77, 0.22, 0.24, 0.22);
     const ear = group(head, s * 0.95, 0.27);
     ears.push(ear);
     ball(ear, skin, s * 0.34, 0, 0, 0.53, 0.245, 0.22);
@@ -219,13 +360,18 @@ export function world(canvas) {
     ball(tail, 0xffb25d, j, 0, 0, 0.035, 0.16 - (j - 0.88) * 0.17, 0.143);
   ball(scarf, gold, 0, -0.2, 1.09, 0.172);
   ball(scarf, dark, 0, -0.26, 1.24, 0.039);
-  const buddy = group(base, 2.5, 0, 0);
-  ball(buddy, white, 0, 0.52, 0, 0.67, 0.64, 0.65);
-  ball(buddy, white, 0, 1.38, 0, 0.5);
-  for (let s of [-1, 1]) ball(buddy, dark, 0.18 * s, 1.43, 0.468, 0.053);
-  ball(buddy, 0xff761c, -0.05, 1.305, 0.528, 0.088, 0.088, 0.25).rotation.y =
-    -0.5;
-  ball(buddy, red, 0, 1.04, 0, 0.5, 0.11, 0.49);
+  scarf.scale.x = -1;
+  const fabric = mat(red).clone();
+  scarf.traverse((o) => {
+    if (o.material === mat(red)) o.material = fabric;
+  });
+  const prints = [];
+  for (let i = 0; i < 10; i++) {
+    const track = shadow(base, 0.26, 0.37, 0.02);
+    track.position.set(-1.61 + i * 0.345, 0.02, i % 2 ? 0.49 : -0.33);
+    track.material.opacity = 0.34;
+    prints.push(track);
+  }
   function resize() {
     camera.right = (innerWidth / innerHeight) * 5;
     camera.left = -camera.right;
@@ -250,14 +396,23 @@ export function world(canvas) {
     eyes,
     legs,
     base,
-    hammer, bell, tower, clapper,
+    arm,
+    bell,
+    clapper,
     contact,
-    buddy,
+    prints,
+    cord,
+    fabric,
+    tree,
     flash,
     hit,
-    draw(angle, yaw) {
-      camera.position.set(yaw, 20 * Math.sin(angle), 20 * Math.cos(angle));
-      camera.lookAt(0, 0, 0);
+    draw(angle, yaw, pan) {
+      camera.position.set(
+        yaw,
+        20 * Math.sin(angle) + pan,
+        20 * Math.cos(angle),
+      );
+      camera.lookAt(0, pan, 0);
       renderer.render(scene, camera);
     },
   };
