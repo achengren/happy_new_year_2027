@@ -195,6 +195,21 @@ export function effects(sky, snow) {
     g.globalAlpha = 1;
   }
   return {
+    ring(){
+      flash=1
+      for(let i=0;i<70;i++)dust.push({x:W/2+.067*H,y:H*.62,vx:random()*400-200,vy:-random()*400,age:0,life:.45+random(),c:"#ffe69e"})
+      if(!on||!ac)return
+      const t=ac.currentTime
+      for(const [hz,level,life] of [[320,.11,3],[640,.065,2.8],[763,.044,1.9],[1283,.026,1.5],[1758,.017,.86],[2410,.01,.4]]){
+        const osc=ac.createOscillator(),gain=ac.createGain()
+        osc.frequency.value=hz
+        gain.gain.setValueAtTime(0,t)
+        gain.gain.linearRampToValueAtTime(level,t+.009)
+        gain.gain.exponentialRampToValueAtTime(.0001,t+life)
+        osc.connect(gain).connect(ac.destination)
+        osc.start(t);osc.stop(t+life)
+      }
+    },
     draw,
     pop,
     launch,

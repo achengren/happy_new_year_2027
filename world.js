@@ -85,58 +85,45 @@ export function world(canvas) {
     return obj;
   }
   const base = group(scene, 0, -2.22),
-    clock = group(base),
+    tower = group(base,1.83),
     sheep = group(base);
-  const shade = shadow(base, 11, 10, -0.44),
-    contact = shadow(base, 4, 3, 0.12);
-  const face = paint(1536, (g) => {
-    g.translate(768, 768);
-    const wash = g.createRadialGradient(0, 0, 0, 0, 0, 765);
-    wash.addColorStop(0, "#67467e");
-    wash.addColorStop(0.65, "#272352");
-    wash.addColorStop(1, "#101437");
-    g.fillStyle = wash;
-    g.fillRect(-768, -768, 1536, 1536);
-    for (let j = 0; j < 120; j++) {
-      g.fillStyle = "#ffd481";
-      g.fillRect(-2, -745, j % 5 ? 4 : 9, j % 5 ? 26 : 53);
-      if (j % 10 === 0) {
-        g.font = "bold 86px Georgia";
-        g.textAlign = "center";
-        g.fillStyle = "#ffe4a0";
-        g.fillText(
-          "XII I II III IV V VI VII VIII IX X XI".split(" ")[j / 10],
-          0,
-          -556,
-        );
-      }
-      g.rotate(pi / 60);
-    }
-    for (let r of [750, 530, 518, 230]) {
-      g.strokeStyle = "#edb466";
-      g.lineWidth = 4;
-      g.beginPath();
-      g.arc(0, 0, r, 0, pi * 2);
-      g.stroke();
-    }
-  });
-  mesh(clock, new T.CylinderGeometry(3.86, 3.77, 0.3, 128), gold, 0, -0.17);
-  mesh(
-    clock,
-    new T.CircleGeometry(3.74, 128),
-    new T.MeshBasicMaterial({ map: face }),
-  ).rotation.x = -pi / 2;
-  for (let [radius, r, c, y] of [
-    [3.85, 0.1, gold, 0],
-    [3.74, 0.022, glow, 0.025],
-    [3.82, 0.024, glow, -0.21],
-  ]) {
-    mesh(clock, new T.TorusGeometry(radius, r, 12, 144), c, 0, y).rotation.x =
-      pi / 2;
+  const contact=shadow(base,4,3,.04)
+  shadow(tower,5.6,3.6,.03).material.opacity=.54
+  const wood=0x80352a
+  function beam(x,y,z,width,height,depth){
+    mesh(tower,new T.BoxGeometry(width,height,depth),wood,x,y,z)
   }
-  const hand = group(clock, 0, 0.06);
-  ball(hand, glow, 1.62, 0, 0, 1.82, 0.034, 0.06);
-  ball(hand, gold, 3.39, 0, 0, 0.115);
+  beam(1.62,2,-.16,.34,4.1,.44)
+  beam(.68,3.93,0,2.98,.32,.5)
+  line(tower,wood,.135,[[.55,3.88,-.22],[1.27,3.62,-.22],[1.62,2.63,-.22]])
+  for(const y of [.38,3.88])ball(tower,gold,1.62,y,.2,.132)
+  ball(tower,white,.68,4.11,0,1.56,.14,.35)
+  for(let i=0;i<10;i++)ball(tower,white,-.65+i*.30,4.1,.17,.23,.09+.05*Math.sin(i),.21)
+  ball(tower,white,1.65,.04,0,.77,.26,.59)
+  ball(tower,white,1.16,.05,.19,.44,.19,.36)
+  const bell=group(tower,0,3.84,0)
+  mesh(bell,new T.TorusGeometry(.235,.066,16,50),gold,0,-.23)
+  const profile=[[1.13,-2.66],[1.19,-2.61],[1.18,-2.54],[1.02,-2.41],[.91,-2.21],[.82,-1.91],[.76,-1.23],[.73,-1.01],[.64,-.8],[.44,-.61],[.18,-.54],[0,-.54]]
+  const brass=new T.MeshStandardMaterial({color:0xffad32,roughness:.29,metalness:.34,emissive:0x452000,side:T.DoubleSide})
+  mesh(bell,new T.LatheGeometry(profile.map(v=>new T.Vector2(...v)),96),brass)
+  mesh(bell,new T.CircleGeometry(1.135,80),0x592120,0,-2.65).rotation.x=pi/2
+  for(const [r,y,b] of [[1.15,-2.62,.075],[1.02,-2.4,.04],[.9,-2.18,.027],[.76,-1.14,.035],[.735,-1.01,.027],[.2,-.52,.06]]){
+    mesh(bell,new T.TorusGeometry(r,b,12,100),gold,0,y).rotation.x=pi/2
+  }
+  for(let i=0;i<16;i++)ball(bell,glow,.94*Math.cos(i*pi/8),-2.29,.94*Math.sin(i*pi/8),.033)
+  for(let i=0;i<3;i++){
+    const star=group(bell,(i-1)*.47,-1.67,i===1?.8:.65)
+    star.rotation.y=(i-1)*.65
+    for(let j=0;j<4;j++)ball(star,glow,0,0,0,.03,i===1?.31:.14,.03).rotation.z=j*pi/4
+  }
+  const clapper=group(bell,0,-2.63)
+  ball(clapper,wood,0,-.14,0,.054,.29,.054)
+  ball(clapper,gold,0,-.36,0,.218)
+  const hammer=group(sheep,.95,.64,1)
+  ball(hammer,wood,.72,0,0,.92,.067,.067)
+  const cap=group(hammer,1.37,0,0)
+  mesh(cap,new T.CylinderGeometry(.22,.22,.61,32),0xc86431)
+  for(const y of [-.24,.24])mesh(cap,new T.CylinderGeometry(.233,.233,.065,32),gold,0,y)
   const wool = group(sheep, 0, 0.96),
     head = group(sheep, 0, 1.95, 0.32);
   ball(wool, white, 0, 0, 0, 1.19, 0.93, 0.96);
@@ -239,17 +226,6 @@ export function world(canvas) {
   ball(buddy, 0xff761c, -0.05, 1.305, 0.528, 0.088, 0.088, 0.25).rotation.y =
     -0.5;
   ball(buddy, red, 0, 1.04, 0, 0.5, 0.11, 0.49);
-  const rope = group(clock, 0, 1.73);
-  line(
-    rope,
-    glow,
-    0.037,
-    Array.from({ length: 41 }, (_, i) => [
-      3.25 * Math.cos((i * pi) / 40),
-      -1.69 * Math.sin((i * pi) / 40),
-      0,
-    ]),
-  );
   function resize() {
     camera.right = (innerWidth / innerHeight) * 5;
     camera.left = -camera.right;
@@ -274,10 +250,7 @@ export function world(canvas) {
     eyes,
     legs,
     base,
-    rope,
-    hand,
-    clock,
-    shade,
+    hammer, bell, tower, clapper,
     contact,
     buddy,
     flash,

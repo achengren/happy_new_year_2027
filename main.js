@@ -18,10 +18,7 @@ const {
   eyes,
   legs,
   base,
-  rope,
-  hand,
-  clock,
-  shade,
+  hammer,bell,tower,clapper,
   contact,
   buddy,
   flash,
@@ -34,7 +31,7 @@ let mode = "sleep",
   t = 0,
   last = performance.now(),
   reaction = -10,
-  boost = -9,
+  queued=0, strikes=0, swing=-10, impact=-10, finish=Infinity,
   action = 0,
   mx = 0,
   my = 0,
@@ -68,7 +65,7 @@ function start() {
   $("lucky").hidden = $("hint").hidden = $("fortune").hidden = true;
   drag = null;
   offset = height = vy = 0;
-  boost = reaction = -10;
+  swing=impact=reaction=-10;finish=Infinity;queued=strikes=0;
   count = quiet = 0;
   say("");
   fx.pop(260, 0.32, 1050);
@@ -131,9 +128,8 @@ stage.onpointerdown = (e) => {
     return;
   }
   if (mode === "story") {
-    boost = t;
-    fx.pop(400, 0.2, 970);
-    if (t > 11) fx.launch(x, y, 0.78);
+    if(strikes+queued<3)queued++
+    else if(t>finish+.65)fx.launch(x,y,.8)
     return;
   }
   $("fortune").hidden = true;
@@ -176,43 +172,33 @@ function frame(now) {
   const sleep = mode === "sleep",
     story = mode === "story",
     final = mode === "final";
-  const cross = (a) => story && prev < a && t >= a;
-  const rise = story ? smooth((t - 9.95) / 1.1) : final ? 1 : 0;
-  const far = story ? smooth((t - 10) / 1.3) - smooth((t - 14) / 2) : 0;
-  const bounce = (age, len) => sin(pi * clamp(age / len));
-  const leap = story
-    ? bounce(t - 4.8, 1.03) * 1.22 +
-      bounce(t - 6.9, 1.12) * 1.55 +
-      9 * clamp((t - 9) / 1.54) ** 1.5
-    : 0;
-  const startle = story ? bounce(t, 0.81) : 0;
-  const help = bounce(t - boost, 0.6);
-  const drop = story ? 1 - smooth((t - 15.6) / 1.1) : 0;
-  let jump = startle * 0.88 + leap + help * 0.65;
-  if (story && t > 10.54) jump = drop * 9 + 0.54 * bounce(t - 16.7, 0.53);
-  let msg = "";
-  if (story) {
-    if (t < 1.65) msg = "Oops.";
-    else if (t < 3.3) msg = "Wait… already?!";
-    else if (t < 4.6) msg = "Click to jump!";
-    else if (t > 17.1 && t < 19.2) msg = "Ta-da!";
-    for (const a of [4.8, 6.9, 9]) if (cross(a)) fx.pop(290, 0.42, 830);
-    for (const [a, x, y] of [
-      [10.6, 0.18, 0.33],
-      [11.2, 0.81, 0.25],
-      [11.84, 0.5, 0.28],
-      [13.3, 0.22, 0.22],
-      [14.2, 0.76, 0.42],
-      [15, 0.87, 0.19],
-      [16, 0.12, 0.4],
-      [17.2, 0.69, 0.22],
-      [18.1, 0.27, 0.33],
-    ])
-      if (cross(a)) fx.launch(x, y);
-    if (cross(13.38)) document.body.classList.add("final");
-    if (t >= 19.35) {
-      mode = "final";
-      $("lucky").hidden = $("hint").hidden = false;
+  const bounce=(age,len)=>sin(pi*clamp(age/len))
+  if(story&&queued>0&&t-swing>.9&&t>.32){queued--;strikes++;swing=t}
+  if(story&&prev<swing+.32&&t>=swing+.32){
+    impact=t
+    fx.ring()
+    if(strikes===3)finish=t
+  }
+  const elapsed=t-finish
+  const rise=smooth((elapsed-.6)/1.35)
+  const startle=story?bounce(t,.6):0
+  const age=t-swing
+  const strike=smooth((age-.12)/.2)-smooth((age-.32)/.35)
+  const recoil=t-impact
+  const wave=sin(10*recoil)*Math.exp(-2.45*recoil)
+  let jump=.23*startle+.46*bounce(elapsed-.83,.97)
+  let msg=""
+  if(story){
+    if(strikes===0)msg="Click to ring the bell!"
+    else if(strikes<3&&age>1.45)msg=strikes===1?"Two more!":"One more!"
+    else if(elapsed>4&&elapsed<5.3)msg="Ta-da!"
+    for(const [a,x,y] of [[.52,.2,.28],[.93,.82,.25],[1.26,.5,.25],[2.45,.13,.36],[2.91,.78,.4],[3.56,.87,.18],[4.26,.25,.25],[5,.69,.22]]){
+      if(prev<finish+a&&t>=finish+a)fx.launch(x,y)
+    }
+    if(elapsed>3.28)document.body.classList.add("final")
+    if(elapsed>5.45){
+      mode="final"
+      $("lucky").hidden=$("hint").hidden=false
     }
   }
   if (final) {
@@ -249,41 +235,28 @@ function frame(now) {
     }
   }
   say(msg);
-  const digit =
-    story && t >= 4.6 && t < 10.3 ? (t < 6.7 ? "3" : t < 8.8 ? "2" : "1") : "";
+  const digit=story&&recoil<1.22&&impact>=0?String(4-strikes+(age<.32?1:0)):""
   if ($("numbers").textContent !== digit) $("numbers").textContent = digit;
   const breathe = sin(now * 0.0026),
     doze = sleep ? 1 : story ? 1 - smooth(t / 0.26) : 0;
   const bob = final ? bounce(t - reaction, 1) : 0;
-  const squash = story
-    ? 0.19 *
-      (bounce(t - 4.47, 0.33) +
-        bounce(t - 6.57, 0.33) +
-        bounce(t - 8.42, 0.58) +
-        bounce(t - 16.66, 0.23))
-    : 0;
-  const scale = 1 - 0.35 * rise;
-  base.position.y = -2.22 - 0.41 * rise;
-  sheep.position.set(
-    offset + (story ? 0.65 * sin(t * 5) * bounce(t - 1.8, 2.4) : 0),
-    0.08 + jump,
-    0,
-  );
+  const squash=.09*bounce(age,.29)
+  const scale=1-.35*rise
+  base.position.y=-2.5-.13*rise
+  sheep.position.set(offset+(-1.95+.21*strike)*(1-rise),.04+jump,0)
   sheep.scale.set(
     scale * (1 + squash * 0.66),
     scale * (1 - 0.12 * doze + 0.018 * breathe - squash),
     scale,
   );
-  sheep.rotation.z = story
-    ? -0.18 * startle + pi * 2 * smooth((t - 15.65) / 1.02)
-    : 0.14 * bob * sin(t * 13);
+  sheep.rotation.z=story?-.105*strike+.05*wave:.14*bob*sin(t*13)
   head.position.y = 2.02 - 0.24 * doze + 0.047 * breathe;
   head.rotation.set(
     -0.21 + 0.08 * doze + 0.16 * my,
-    0.55 * mx + 0.21 * sin(t * 6) * bounce(t - 1.7, 2) * Number(story),
+    0.35*mx+.44*(1-doze)*(1-rise),
     -0.16 * doze + 0.045 * sin(t * 2) + bob * 0.26,
   );
-  tail.rotation.z = 0.26 * sin(t * 4) + 0.34 * jump - 0.55 * doze;
+  tail.rotation.z = -.83+.17*sin(t*4)+.5*rise;
   for (let i = 0; i < 2; i++) {
     const side = i * 2 - 1;
     ears[i].rotation.z =
@@ -295,31 +268,29 @@ function frame(now) {
     eyes[i].lid.visible = closed;
     eyes[i].open.visible = !closed;
   }
-  clock.scale.setScalar(Math.max(0.001, 1 - rise));
-  clock.visible = rise < 1;
-  hand.rotation.y = sleep ? t * 0.25 : t * 3;
-  rope.visible = story && t > 4.15 && t < 10.1;
-  hand.visible = !rope.visible;
-  rope.rotation.x = ((t - 5.315) * pi * 2) / 2.1;
-  contact.position.x = offset;
+  tower.scale.setScalar(Math.max(.001,1-rise))
+  tower.visible=rise<1
+  bell.rotation.z=.32*wave+.012*sin(t*1.7)
+  clapper.rotation.z=-.7*wave
+  hammer.visible=story&&elapsed<1.4
+  hammer.scale.setScalar((.1+.9*smooth(t/.22))*(1-smooth((elapsed-.53)/.75)))
+  hammer.position.z=1-.43*strike
+  hammer.rotation.z=.97+.21*bounce(age,.16)-.408*strike+.034*sin(t*4)
+  contact.position.x=sheep.position.x
   contact.scale.setScalar(scale);
   contact.material.opacity = 0.84 / (1 + jump);
-  shade.material.opacity = 0.89 * (1 - rise);
-  buddy.scale.setScalar(final ? smooth((t - 32) / 4) : 0);
+
+  buddy.scale.setScalar(final ? smooth((elapsed-16)/4) : 0);
   flash.intensity = fx.draw(now / 1000, dt) * 12;
-  if (story && t > 12 && t < 14.6) {
+  if (story&&elapsed>1.78&&elapsed<4.2) {
     const label = $("ending").querySelector("h1");
     fx.gather(
-      (t - 12) / 1.8,
+      (elapsed-1.78)/1.8,
       label.getBoundingClientRect(),
       getComputedStyle(label).fontSize,
     );
   }
-  w.draw(
-    0.33 + 0.12 * bounce(t - 2, 6) * Number(story) - 0.14 * rise,
-    0.5 * mx + 2.9 * sin(t * 0.65) * Number(story) * (1 - rise),
-  );
-  stage.style.transform = "translateY(" + far * 10 + "%)";
+  w.draw(.16+.03*rise,.5*mx)
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -246,3 +246,5 @@ body:has(#fortune:not([hidden])) #ending {
   opacity: 0;
   transition: 0.1s;
 }
+
+#zz{left:calc(50% - 10vh);top:30%} header h1{font-size:min(10vh,6.5vw)} #numbers{font-size:14vh;top:10%}
