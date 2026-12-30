@@ -6,6 +6,8 @@ Click the sleeping sheep once. It wakes up, looks around, follows the snow to a 
 
 Click the snow or use WASD or the arrow keys to take control. After four idle seconds on the first walk, the sheep resumes looking for the bell. After the fireworks you can keep exploring the clearing. Click the bell to play the sequence again.
 
+Drag to orbit 360 degrees, drag vertically to raise or lower the camera, and scroll to zoom. Press R or click the compass to restore the original view. The camera returns automatically for the bell and fireworks.
+
 Dress Up offers eight scarf colors. The browser remembers the selected color locally.
 
 ## Local preview

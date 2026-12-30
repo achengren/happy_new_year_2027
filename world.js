@@ -308,6 +308,19 @@ export function world(canvas) {
     ball(ear, skin, s * 0.34, 0, 0, 0.53, 0.245, 0.22);
     ball(ear, 0xf6918a, s * 0.4, -0.01, 0.118, 0.36, 0.15, 0.11);
   }
+  // Wool follows the curvature of the nape, including the reverse camera view.
+  for(let row=0;row<5;row++){
+    const elevation=-.57+row*.45,cols=[7,9,8,6,4][row]
+    for(let j=0;j<cols;j++){
+      const a=((j+.5+.11*(row%2))/cols-.5)*3.05
+      ball(head,white,1.06*Math.cos(elevation)*Math.sin(a),.23+.855*Math.sin(elevation),-.07-.81*Math.cos(elevation)*Math.cos(a),.322,.305,.304)
+    }
+  }
+  for(let i=0;i<9;i++){
+    const a=(i-4)*.31
+    ball(wool,white,.98*Math.sin(a),-.16,-.78*Math.cos(a),.32,.37,.34)
+  }
+  ball(wool,white,0,-.14,-1.145,.292,.28,.256)
   ball(head, white, 0, 0.24, -0.07, 1.31, 1.08, 1);
   ball(head, skin, 0, 0.06, 0.39, 1.04, 0.915, 0.77);
   for (let i = 0; i < 13; i++) {
@@ -423,13 +436,22 @@ export function world(canvas) {
       if (ray.intersectObjects([bell, cord]).length) return "bell";
       return ray.intersectObject(ground)[0]?.point;
     },
-    draw(angle, follow, pan) {
+    draw(view,follow,pan) {
+      const {yaw,pitch,zoom}=view
+      // Ease toward a closer orbit around the sheep when leaving the opening shot.
+      const side=T.MathUtils.smoothstep(Math.abs(Math.sin(yaw)),.24,.97)
+      const weight=Math.min(1, Math.abs(Math.sin(yaw*.5))*2.5+Math.abs(zoom-1)*2+pitch*1.5)
+      const focusX=T.MathUtils.lerp(follow*.35,sheep.position.x,weight)
+      const focusY=pan-weight*1.05
+      const focusZ=T.MathUtils.lerp(-.12,sheep.position.z,weight)
+      const elevation=.066+pitch+.45*side+.1*weight
+      const radius=(17.16+sheep.position.z*.4-weight*3.75)*zoom
       camera.position.set(
-        follow * 0.58,
-        1.14 + sheep.position.z * 0.06,
-        17 + sheep.position.z * 0.4,
-      );
-      camera.lookAt(follow * 0.35, pan, -0.12);
+        focusX+Math.sin(yaw)*radius*Math.cos(elevation)+follow*.23*(1-weight),
+        focusY*(1-pan/7.35)+radius*Math.sin(elevation),
+        focusZ+Math.cos(yaw)*radius*Math.cos(elevation)
+      )
+      camera.lookAt(focusX,focusY,focusZ)
       renderer.render(scene, camera);
     },
   };

@@ -36,7 +36,37 @@ let t = 0,
   mouse = 0,
   nextShow = 13;
 // Automatic walking and manual controls share one position and gait.
-const keys = new Set();
+const keys = new Set()
+const view={yaw:0,pitch:0,zoom:1}
+const goal={...view}
+let drag=null,suppress=false
+function home(){
+  goal.yaw=Math.round(view.yaw/(Math.PI*2))*Math.PI*2
+  goal.pitch=0;goal.zoom=1;drag=null
+  $("home").hidden=true
+  document.body.classList.remove("orbit")
+}
+$("home").onclick=home
+window.addEventListener("keydown",e=>{if(e.code==="KeyR"&&!e.ctrlKey&&!e.metaKey)home()})
+function orbit(){
+  $("home").hidden=false
+  document.body.classList.add("orbit")
+  if(playing&&ringAt===Infinity&&target!==dock)resume=t+4
+}
+stage.onpointerdown=e=>{
+  if(e.button!==0||!free())return
+  suppress=false
+  stage.setPointerCapture(e.pointerId)
+  drag={x:e.clientX,y:e.clientY,...goal}
+}
+stage.onpointerup=stage.onpointercancel=()=>{drag=null;stage.style.cursor="grab"}
+stage.addEventListener("wheel",e=>{
+  if(e.ctrlKey||!free())return
+  e.preventDefault()
+  goal.zoom=Math.max(.63,Math.min(1.35,goal.zoom*Math.exp(e.deltaY*.001)))
+  orbit()
+},{passive:false})
+
 const directions = {
   KeyA: [-1, 0],
   ArrowLeft: [-1, 0],
@@ -84,7 +114,8 @@ function navigate(dt) {
       dz += directions[key][1];
     }
     resume = t + 4;
-    const dest = limit(px + dx, pz + dz);
+    const c=Math.cos(view.yaw),s=sin(view.yaw)
+    const dest=limit(px+dx*c+dz*s,pz+dz*c-dx*s)
     dx = dest.x - px;
     dz = dest.z - pz;
   } else {
@@ -116,7 +147,7 @@ function navigate(dt) {
       foot = 0;
     }
   } else if (target) {
-    if (target === dock) ringAt = t + 1.02;
+    if (target === dock){home();ringAt = t + 1.02;}
     else resume = t + 4;
     target = null;
     w.marker.visible = false;
@@ -174,6 +205,7 @@ document.addEventListener("pointerdown", (e) => {
   if (!e.target.closest("aside")) showMenu(false);
 });
 function reset(run) {
+  if(!run)home();
   playing = run;
   px = -1.79;
   pz = 0;
@@ -194,7 +226,7 @@ function reset(run) {
   $("again").hidden = !run;
   $("wake").hidden = run;
   $("hint").hidden = false;
-  $("hint").textContent = "Click the snow to walk  |  WASD or arrow keys";
+  $("hint").textContent = "WASD to walk   |   Drag to orbit   |   Scroll to zoom";
   if (run) fx.pop(240, 0.3, 920);
 }
 reset(false);
@@ -206,16 +238,27 @@ $("mute").onclick = () => $("mute").setAttribute("aria-pressed", fx.toggle());
 stage.onpointermove = (e) => {
   const x = e.clientX / innerWidth,
     y = e.clientY / innerHeight;
+  if(drag&&free()){
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    if(suppress||Math.hypot(dx,dy)>5){
+      suppress=true;orbit()
+      goal.yaw=drag.yaw-dx*2*Math.PI/innerWidth
+      goal.pitch=Math.min(.7,Math.max(0,drag.pitch+dy*2/innerHeight))
+      stage.style.cursor="grabbing"
+    }
+    return
+  }
   mouse = x - 0.5;
   stage.style.cursor =
     free() && (w.hit(x, y) || w.groundAt(x, y))
       ? "pointer"
       : t > ringAt
         ? "crosshair"
-        : "default";
+        : "grab";
   if (playing && t > ringAt && y < 0.68) fx.trail(x, y);
 };
 stage.onclick = (e) => {
+  if(suppress){suppress=false;return}
   const x = e.clientX / innerWidth,
     y = e.clientY / innerHeight;
   const point = w.groundAt(x, y);
@@ -238,7 +281,7 @@ stage.onclick = (e) => {
       pet = t;
       fx.pop();
     }
-  } else if (point && y > 0.66) {
+  } else if (point && (y > 0.66 || (point.z>=-3 && point.z<4.6 && Math.abs(point.x)<7))) {
     steer();
     target = limit(point.x, point.z);
     w.marker.position.set(target.x, 0.05, target.z);
@@ -375,7 +418,9 @@ function frame(now) {
       getComputedStyle(label).fontSize,
     );
   }
-  w.draw(0, (px + 1.79) * awake * (1 - pan), pan * 7.35);
+  const damping=1-Math.exp(-dt*11)
+  for(const key of Object.keys(view))view[key]+=(goal[key]-view[key])*damping
+  w.draw(view, (px + 1.79) * awake * (1 - pan), pan * 7.35);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

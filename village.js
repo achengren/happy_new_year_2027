@@ -5,14 +5,14 @@ export function village({ scene, base, mesh, ball, group, paint, shadow }) {
   scene.fog = new T.Fog(0x383f95, 19, 64);
   const rand = T.MathUtils.seededRandom;
   rand(2027);
-  const terrain = new T.PlaneGeometry(112, 70, 128, 96);
+  const terrain = new T.PlaneGeometry(112, 112, 128, 144);
   terrain.rotateX(-Math.PI / 2);
-  terrain.translate(0, 0, -22);
+  
   const pos = terrain.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       z = pos.getZ(i);
-    const d = T.MathUtils.smoothstep(-z, 3, 14);
+    const d = T.MathUtils.smoothstep(Math.abs(z), 4, 14);
     pos.setY(
       i,
       d *
@@ -230,6 +230,19 @@ export function village({ scene, base, mesh, ball, group, paint, shadow }) {
     pine(s * 8.2, 0, 0.3, 4.45);
     pine(s * 7.6, 0, 2.72, 3.2);
   }
+  // Finish the far side of the clearing for the reverse view.
+  for(let i=0;i<100;i++){
+    const angle=i*2.39996,d=21+rand()*18
+    if(Math.cos(angle)>-.58)pine(d*Math.sin(angle),0,d*Math.cos(angle),3+rand()*5)
+  }
+  for(const side of [-1,1]){
+    pine(side*6.9,0,10.7,5)
+    pine(side*8.4,0,13,4.45)
+    pine(side*12.3,.8,7.5,6.1)
+    cabin(side*6,.8,16,.98,Math.PI+side*.39)
+    cabin(side*14,1,4,.89,-side*1.39)
+  }
+  cabin(-1,.5,19,.72,Math.PI-.1)
   const cone = new T.ConeGeometry(1, 1, 14);
   batch(cone, 0x103453, leaves);
   batch(cone, 0x889add, caps);
