@@ -8,7 +8,7 @@ Click the snow or use WASD or the arrow keys to take control. After four idle se
 
 Drag to orbit 360 degrees, drag vertically to raise or lower the camera, and scroll to zoom. Press R or click the compass to restore the original view. The camera returns automatically for the bell and fireworks.
 
-Dress Up offers eight scarf colors. The browser remembers the selected color locally.
+Dress Up pauses the walk for a close-up fitting. Combine four headwear choices, three eyewear choices, eight matching colors and three scarf patterns. Spin previews the back, Surprise me rolls a new look and Reset restores the original red scarf. Choices are saved in the current browser. Press Escape or Done to return.
 
 ## Local preview
 

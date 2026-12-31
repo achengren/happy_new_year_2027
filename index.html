@@ -17,10 +17,25 @@
     </header>
     <div id="zz">z <b>z</b> <strong>Z</strong></div>
     <aside>
-      <section id="palette" hidden>
-        <small>SCARF COLOR</small>
+      <section id="palette" hidden aria-label="Winter wardrobe">
+        <div class="panelTitle">
+          <h2>Winter closet</h2>
+          <button id="close" aria-label="Close wardrobe">&times;</button>
+        </div>
+        <div class="label">Headwear <output id="hatName"></output></div>
+        <div id="hat" class="tiles"></div>
+        <div class="label">Glasses</div>
+        <div id="glasses" class="tiles"></div>
+        <div class="label">Scarf <output id="choice"></output></div>
         <div id="colors"></div>
-        <output id="choice"></output>
+        <div id="pattern" class="tiles"></div>
+        <div class="row">
+          <button id="mix">✦ Surprise me</button
+          ><button id="spin" title="Spin around">↻ Spin</button>
+        </div>
+        <div class="row">
+          <button id="undo">Reset</button><button id="done">Done</button>
+        </div>
       </section>
       <button id="style" aria-expanded="false" aria-controls="palette">
         <span></span> Dress Up
@@ -33,7 +48,10 @@
     </div>
     <nav>
       <button id="home" aria-label="Reset view" title="Reset view (R)" hidden>
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M16 8l-2 6-6 2 2-6z" />
+        </svg>
       </button>
       <button id="again" title="Replay" aria-label="Replay" hidden>
         <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" /></svg>

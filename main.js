@@ -1,3 +1,4 @@
+import { closet } from "./closet.js";
 import { world } from "./world.js";
 import { effects } from "./effects.js";
 const $ = (id) => document.getElementById(id);
@@ -36,36 +37,51 @@ let t = 0,
   mouse = 0,
   nextShow = 13;
 // Automatic walking and manual controls share one position and gait.
-const keys = new Set()
-const view={yaw:0,pitch:0,zoom:1}
-const goal={...view}
-let drag=null,suppress=false
-function home(){
-  goal.yaw=Math.round(view.yaw/(Math.PI*2))*Math.PI*2
-  goal.pitch=0;goal.zoom=1;drag=null
-  $("home").hidden=true
-  document.body.classList.remove("orbit")
+const keys = new Set();
+const view = { yaw: 0, pitch: 0, zoom: 1 };
+const goal = { ...view };
+let drag = null,
+  suppress = false;
+function home() {
+  goal.yaw = Math.round(view.yaw / (Math.PI * 2)) * Math.PI * 2;
+  goal.pitch = 0;
+  goal.zoom = 1;
+  drag = null;
+  $("home").hidden = true;
+  document.body.classList.remove("orbit");
 }
-$("home").onclick=home
-window.addEventListener("keydown",e=>{if(e.code==="KeyR"&&!e.ctrlKey&&!e.metaKey)home()})
-function orbit(){
-  $("home").hidden=false
-  document.body.classList.add("orbit")
-  if(playing&&ringAt===Infinity&&target!==dock)resume=t+4
+$("home").onclick = home;
+window.addEventListener("keydown", (e) => {
+  if (e.code === "KeyR" && !e.ctrlKey && !e.metaKey) home();
+});
+function orbit() {
+  $("home").hidden = false;
+  document.body.classList.add("orbit");
+  if (playing && ringAt === Infinity && target !== dock) resume = t + 4;
 }
-stage.onpointerdown=e=>{
-  if(e.button!==0||!free())return
-  suppress=false
-  stage.setPointerCapture(e.pointerId)
-  drag={x:e.clientX,y:e.clientY,...goal}
-}
-stage.onpointerup=stage.onpointercancel=()=>{drag=null;stage.style.cursor="grab"}
-stage.addEventListener("wheel",e=>{
-  if(e.ctrlKey||!free())return
-  e.preventDefault()
-  goal.zoom=Math.max(.63,Math.min(1.35,goal.zoom*Math.exp(e.deltaY*.001)))
-  orbit()
-},{passive:false})
+stage.onpointerdown = (e) => {
+  if (e.button !== 0 || !free()) return;
+  suppress = false;
+  stage.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, ...goal };
+};
+stage.onpointerup = stage.onpointercancel = () => {
+  drag = null;
+  stage.style.cursor = "grab";
+};
+stage.addEventListener(
+  "wheel",
+  (e) => {
+    if (e.ctrlKey || !free()) return;
+    e.preventDefault();
+    goal.zoom = Math.max(
+      0.63,
+      Math.min(1.35, goal.zoom * Math.exp(e.deltaY * 0.001)),
+    );
+    orbit();
+  },
+  { passive: false },
+);
 
 const directions = {
   KeyA: [-1, 0],
@@ -80,7 +96,7 @@ const directions = {
 const dock = { x: 2.9, z: 0.22 };
 let ringAt, px, pz, target, resume, stride, travel, facing, foot, steps;
 function free() {
-  return !playing || ringAt === Infinity || t - ringAt > 9.9;
+  return !fitting && (!playing || ringAt === Infinity || t - ringAt > 9.9);
 }
 function limit(x, z) {
   const edge = (innerWidth / innerHeight) * 5 - 1.35;
@@ -114,8 +130,9 @@ function navigate(dt) {
       dz += directions[key][1];
     }
     resume = t + 4;
-    const c=Math.cos(view.yaw),s=sin(view.yaw)
-    const dest=limit(px+dx*c+dz*s,pz+dz*c-dx*s)
+    const c = Math.cos(view.yaw),
+      s = sin(view.yaw);
+    const dest = limit(px + dx * c + dz * s, pz + dz * c - dx * s);
     dx = dest.x - px;
     dz = dest.z - pz;
   } else {
@@ -147,8 +164,10 @@ function navigate(dt) {
       foot = 0;
     }
   } else if (target) {
-    if (target === dock){home();ringAt = t + 1.02;}
-    else resume = t + 4;
+    if (target === dock) {
+      home();
+      ringAt = t + 1.02;
+    } else resume = t + 4;
     target = null;
     w.marker.visible = false;
   }
@@ -165,47 +184,30 @@ const palette = {
   Lavender: "#ab8cee",
   "Oat Milk": "#e8d2ae",
 };
-function color(name) {
-  const shade = palette[name];
-  w.fabric.color.set(shade);
-  $("style").querySelector("span").style.background = shade;
-  $("choice").textContent = name;
-  for (const swatch of $("colors").children)
-    swatch.setAttribute("aria-pressed", swatch.title === name);
-}
-for (const [name, shade] of Object.entries(palette)) {
-  const swatch = document.createElement("button");
-  swatch.style.background = shade;
-  swatch.title = name;
-  swatch.setAttribute("aria-label", name);
-  swatch.onclick = () => {
-    color(name);
-    pet = t;
-    fx.pop(700, 0.2, 960);
-    try {
-      localStorage.setItem("scarf", name);
-    } catch {}
-  };
-  $("colors").append(swatch);
-}
-color("Cherry Red");
-try {
-  const saved = localStorage.getItem("scarf");
-  if (Object.hasOwn(palette, saved)) color(saved);
-} catch {}
+const preview = closet($, palette, w, fx);
+let fitting = false;
 function showMenu(show) {
+  if (show === fitting) return;
+  if (show && !free()) return;
+  fitting = show;
+  keys.clear();
+  document.body.classList.toggle("fitting", show);
   $("palette").hidden = !show;
   $("style").setAttribute("aria-expanded", show);
+  if (show) $("close").focus({ preventScroll: true });
+  else {
+    sheep.rotation.y = facing;
+    if (playing && ringAt === Infinity && !target) resume = t + 4;
+    $("style").focus({ preventScroll: true });
+  }
 }
-$("style").onclick = () => showMenu($("palette").hidden);
+$("style").onclick = () => showMenu(true);
+$("close").onclick = $("done").onclick = () => showMenu(false);
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") showMenu(false);
 });
-document.addEventListener("pointerdown", (e) => {
-  if (!e.target.closest("aside")) showMenu(false);
-});
 function reset(run) {
-  if(!run)home();
+  if (!run) home();
   playing = run;
   px = -1.79;
   pz = 0;
@@ -226,7 +228,8 @@ function reset(run) {
   $("again").hidden = !run;
   $("wake").hidden = run;
   $("hint").hidden = false;
-  $("hint").textContent = "WASD to walk   |   Drag to orbit   |   Scroll to zoom";
+  $("hint").textContent =
+    "WASD to walk   |   Drag to orbit   |   Scroll to zoom";
   if (run) fx.pop(240, 0.3, 920);
 }
 reset(false);
@@ -238,15 +241,20 @@ $("mute").onclick = () => $("mute").setAttribute("aria-pressed", fx.toggle());
 stage.onpointermove = (e) => {
   const x = e.clientX / innerWidth,
     y = e.clientY / innerHeight;
-  if(drag&&free()){
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-    if(suppress||Math.hypot(dx,dy)>5){
-      suppress=true;orbit()
-      goal.yaw=drag.yaw-dx*2*Math.PI/innerWidth
-      goal.pitch=Math.min(.7,Math.max(0,drag.pitch+dy*2/innerHeight))
-      stage.style.cursor="grabbing"
+  if (drag && free()) {
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    if (suppress || Math.hypot(dx, dy) > 5) {
+      suppress = true;
+      orbit();
+      goal.yaw = drag.yaw - (dx * 2 * Math.PI) / innerWidth;
+      goal.pitch = Math.min(
+        0.7,
+        Math.max(0, drag.pitch + (dy * 2) / innerHeight),
+      );
+      stage.style.cursor = "grabbing";
     }
-    return
+    return;
   }
   mouse = x - 0.5;
   stage.style.cursor =
@@ -258,7 +266,11 @@ stage.onpointermove = (e) => {
   if (playing && t > ringAt && y < 0.68) fx.trail(x, y);
 };
 stage.onclick = (e) => {
-  if(suppress){suppress=false;return}
+  if (fitting) return;
+  if (suppress) {
+    suppress = false;
+    return;
+  }
   const x = e.clientX / innerWidth,
     y = e.clientY / innerHeight;
   const point = w.groundAt(x, y);
@@ -281,7 +293,10 @@ stage.onclick = (e) => {
       pet = t;
       fx.pop();
     }
-  } else if (point && (y > 0.66 || (point.z>=-3 && point.z<4.6 && Math.abs(point.x)<7))) {
+  } else if (
+    point &&
+    (y > 0.66 || (point.z >= -3 && point.z < 4.6 && Math.abs(point.x) < 7))
+  ) {
     steer();
     target = limit(point.x, point.z);
     w.marker.position.set(target.x, 0.05, target.z);
@@ -307,6 +322,13 @@ function frame(now) {
   const dt = Math.min(0.08, (now - last) / 1000);
   last = now;
   if (document.hidden) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (fitting) {
+    preview(sheep, head, contact, now * 0.001);
+    fx.draw(now * 0.001, dt);
+    w.draw(view, 0, 0, true);
     requestAnimationFrame(frame);
     return;
   }
@@ -418,8 +440,9 @@ function frame(now) {
       getComputedStyle(label).fontSize,
     );
   }
-  const damping=1-Math.exp(-dt*11)
-  for(const key of Object.keys(view))view[key]+=(goal[key]-view[key])*damping
+  const damping = 1 - Math.exp(-dt * 11);
+  for (const key of Object.keys(view))
+    view[key] += (goal[key] - view[key]) * damping;
   w.draw(view, (px + 1.79) * awake * (1 - pan), pan * 7.35);
   requestAnimationFrame(frame);
 }
