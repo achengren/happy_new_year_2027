@@ -18,6 +18,10 @@ Dress Up pauses the walk for a close-up fitting. Combine four headwear choices, 
 
 Run `python -m http.server 8080` in this directory and open http://localhost:8080/ in a WebGL 2 browser. No build step. GitHub Pages serves the root of main.
 
+## Offline edition
+
+[Open the standalone game](https://achengren.github.io/happy_new_year_2027/dist/2027.html) or save `dist/2027.html` and open it directly in Chrome or Edge. Run `python tools/build.py` from the repository root to rebuild it after changing the source. The packer uses only the Python 3 standard library.
+
 ## Project layout
 
 - [index.html](index.html) starts the game and displays the loading screen.
