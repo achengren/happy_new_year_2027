@@ -7,7 +7,7 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%94%94%3C/text%3E%3C/svg%3E"
   />
   <title>A Tiny Winter Tale · 2027</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="src/style.css" />
   <body>
     <div id="loader" role="status">
       <div>
@@ -134,11 +134,11 @@
             document.fonts.load(f),
           ),
         );
-        const core = import("./assets/three.module.min.js");
+        const core = import("./assets/three/three.module.min.js");
         await core;
         step(45, "Lighting the village…");
         await frame();
-        await import("./main.js");
+        await import("./src/main.js");
         step(85, "Waking up the stars…");
         await fonts;
         for (let i = 0; i < 5 && !window.villageReady; i++) await frame();

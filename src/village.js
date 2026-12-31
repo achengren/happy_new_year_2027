@@ -1,4 +1,4 @@
-import * as T from "./assets/three.module.min.js";
+import * as T from "../assets/three/three.module.min.js";
 
 // All distances are in the same world units as the sheep. Keep the clearing flat.
 export function village({ scene, base, mesh, ball, group, paint, shadow }) {

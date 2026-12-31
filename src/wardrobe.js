@@ -1,4 +1,4 @@
-import * as T from "./assets/three.module.min.js";
+import * as T from "../assets/three/three.module.min.js";
 
 // Everything is attached to the same animated head and scarf as the base outfit.
 export function outfits({

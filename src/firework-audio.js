@@ -7,7 +7,7 @@ const shots = [
 export function fireworkAudio() {
   let buffer, air, bus, index = 0, last = -1;
   const playing = new Set();
-  const data = fetch(new URL("./assets/fireworks.mp3", import.meta.url))
+  const data = fetch(new URL("../assets/audio/fireworks.mp3", import.meta.url))
     .then(r => {
       if (!r.ok) throw Error(r.status);
       return r.arrayBuffer();

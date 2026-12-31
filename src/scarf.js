@@ -1,4 +1,4 @@
-import * as T from "./assets/three.module.min.js";
+import * as T from "../assets/three/three.module.min.js";
 
 // Two independent strands, simulated in scarf space so they also work in the closet.
 export function knit(scarf, fabric, ball, paint) {

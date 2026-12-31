@@ -1,4 +1,4 @@
 node_modules/
-.check*
-assets/three.tsl*
-assets/three.webgpu*
+.local/
+assets/three/three.tsl*
+assets/three/three.webgpu*

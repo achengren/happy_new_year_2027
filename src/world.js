@@ -1,7 +1,7 @@
 import { knit } from "./scarf.js";
 import { outfits } from "./wardrobe.js";
 import { village } from "./village.js";
-import * as T from "./assets/three.module.min.js";
+import * as T from "../assets/three/three.module.min.js";
 const pi = Math.PI;
 export function world(canvas) {
   const scene = new T.Scene(),

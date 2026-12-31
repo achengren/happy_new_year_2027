@@ -2,7 +2,7 @@
 
 A desktop WebGL 2 greeting for 2027. [Play on GitHub Pages](https://achengren.github.io/happy_new_year_2027/).
 
-Wake the sheep with a click. It turns, walks to the tree, steps back and jumps to ring the bell with its head. The camera follows the fireworks, then returns to the village. Click the sky to launch more fireworks.
+Wake the sheep with a click. Click while exploring or click the sheep in free look to pet it. It turns, walks to the tree, steps back and jumps to ring the bell with its head. The camera follows the fireworks, then returns to the village. Click the sky to launch more fireworks.
 
 ## Exploring the village
 
@@ -17,6 +17,14 @@ Dress Up pauses the walk for a close-up fitting. Combine four headwear choices, 
 ## Local preview
 
 Run `python -m http.server 8080` in this directory and open http://localhost:8080/ in a WebGL 2 browser. No build step. GitHub Pages serves the root of main.
+
+## Project layout
+
+- [index.html](index.html) starts the game and displays the loading screen.
+- [stories/](stories/) contains chapter settings. Edit [winter.js](stories/winter.js) to change the greeting and firework cues.
+- [src/](src/) contains game logic, scene rendering, audio and styles. Start with [main.js](src/main.js).
+- [assets/](assets/) groups audio, fonts, Three.js and concept art. Licenses stay alongside their files.
+- Local test scripts, screenshots and audio drafts live under `.local/` and stay out of GitHub Pages.
 
 ## Runtime
 

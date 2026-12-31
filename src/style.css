@@ -1,15 +1,15 @@
 @font-face {
   font-family: Story;
-  src: url(assets/fraunces.woff2);
+  src: url(../assets/fonts/fraunces.woff2);
 }
 @font-face {
   font-family: Story;
-  src: url(assets/italic.woff2);
+  src: url(../assets/fonts/italic.woff2);
   font-style: italic;
 }
 @font-face {
   font-family: Round;
-  src: url(assets/nunito.woff2);
+  src: url(../assets/fonts/nunito.woff2);
 }
 * {
   box-sizing: border-box;

@@ -1,4 +1,4 @@
-import { dock, fireworks, greeting, show } from "./stories/winter.js";
+import { dock, fireworks, greeting, show } from "../stories/winter.js";
 import { paths } from "./paths.js";
 import { controls } from "./explore.js";
 import { closet } from "./closet.js";
