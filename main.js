@@ -1,3 +1,6 @@
+import { dock, fireworks, greeting } from "./stories/winter.js";
+import { paths } from "./paths.js";
+import { controls } from "./explore.js";
 import { closet } from "./closet.js";
 import { world } from "./world.js";
 import { effects } from "./effects.js";
@@ -14,13 +17,13 @@ try {
 const {
   sheep,
   head,
-  tail,
+  cloth,
   eyes,
   ears,
   legs,
   base,
   arm,
-  cord,
+
   bell,
   clapper,
   contact,
@@ -40,9 +43,11 @@ let t = 0,
 const keys = new Set();
 const view = { yaw: 0, pitch: 0, zoom: 1 };
 const goal = { ...view };
+let followBlend = 0;
 let drag = null,
   suppress = false;
 function home() {
+  orbiting = false;
   goal.yaw = Math.round(view.yaw / (Math.PI * 2)) * Math.PI * 2;
   goal.pitch = 0;
   goal.zoom = 1;
@@ -55,12 +60,13 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyR" && !e.ctrlKey && !e.metaKey) home();
 });
 function orbit() {
+  orbiting = true;
   $("home").hidden = false;
   document.body.classList.add("orbit");
   if (playing && ringAt === Infinity && target !== dock) resume = t + 4;
 }
 stage.onpointerdown = (e) => {
-  if (e.button !== 0 || !free()) return;
+  if (input.locked() || e.button !== 0 || !free()) return;
   suppress = false;
   stage.setPointerCapture(e.pointerId);
   drag = { x: e.clientX, y: e.clientY, ...goal };
@@ -93,86 +99,163 @@ const directions = {
   KeyS: [0, 1],
   ArrowDown: [0, 1],
 };
-const dock = { x: 2.9, z: 0.22 };
+$("ending").querySelector("p").textContent = greeting;
+const routes = paths(w.blocks);
 let ringAt, px, pz, target, resume, stride, travel, facing, foot, steps;
+let waypoints = [],
+  going = false,
+  air = 0,
+  velocity = 0,
+  landing = -2,
+  manual = false,
+  orbiting = false;
+const input = controls({
+  $,
+  stage,
+  w,
+  view,
+  goal,
+  free,
+  home,
+  openCloset: () => showMenu(true),
+  goBell,
+  position: () => ({ x: px, z: pz, playing }),
+});
 function free() {
-  return !fitting && (!playing || ringAt === Infinity || t - ringAt > 9.9);
+  return (
+    !fitting &&
+    !$("map").open &&
+    (!playing || ringAt === Infinity || t - ringAt > 9.9)
+  );
 }
-function limit(x, z) {
-  const edge = (innerWidth / innerHeight) * 5 - 1.35;
-  return {
-    x: Math.max(-Math.min(6, edge), Math.min(edge, 3.05, x)),
-    z: Math.max(-2.6, Math.min(3.75, z)),
-  };
+function stop() {
+  target = null;
+  waypoints = [];
+  going = false;
+  w.marker.visible = false;
 }
 function steer() {
   if (!playing) reset(true);
-  target = null;
+  document.body.classList.remove("final");
+  stop();
+  manual = true;
   resume = t + 4;
-  w.marker.visible = false;
+}
+function walkTo(p) {
+  waypoints = routes.plan({ x: px, z: pz }, p);
+  target = waypoints.shift();
+  const end = waypoints.at(-1) || target;
+  going = p === dock && end === dock;
+  if (end && !going) {
+    w.align(w.marker, end.x, end.z);
+    w.marker.visible = true;
+  }
+}
+function goBell() {
+  if (!free()) return;
+  if (!playing) reset(true);
+  stop();
+  manual = false;
+  keys.clear();
+  ringAt = Infinity;
+  nextShow = 13;
+  document.body.classList.remove("final", "return");
+  walkTo(dock);
 }
 window.addEventListener("keydown", (e) => {
-  if (!directions[e.code] || e.metaKey || e.ctrlKey || e.altKey || !free())
-    return;
-  e.preventDefault();
-  steer();
-  keys.add(e.code);
+  if (e.metaKey || e.ctrlKey || e.altKey || !free()) return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (!e.repeat && air === 0) {
+      steer();
+      velocity = 6.85;
+      fx.pop(265, 0.21, 740);
+    }
+  } else if (directions[e.code]) {
+    e.preventDefault();
+    steer();
+    keys.add(e.code);
+  } else if (e.key === "Shift") keys.add(e.code);
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 window.addEventListener("blur", () => keys.clear());
 function navigate(dt) {
   if (!playing || !free()) return;
+  if (air > 0 || velocity > 0) {
+    air += velocity * dt - 8 * dt * dt;
+    velocity -= 16 * dt;
+    if (air <= 0) {
+      air = velocity = 0;
+      landing = t;
+      fx.pop(155, 0.16, 75);
+    }
+  }
   let dx = 0,
     dz = 0;
-  if (keys.size) {
-    for (const key of keys) {
-      dx += directions[key][0];
-      dz += directions[key][1];
+  for (const code of keys)
+    if (directions[code]) {
+      dx += directions[code][0];
+      dz += directions[code][1];
     }
+  const controlled = dx !== 0 || dz !== 0;
+  if (controlled) {
     resume = t + 4;
     const c = Math.cos(view.yaw),
       s = sin(view.yaw);
-    const dest = limit(px + dx * c + dz * s, pz + dz * c - dx * s);
-    dx = dest.x - px;
-    dz = dest.z - pz;
+    [dx, dz] = [dx * c + dz * s, dz * c - dx * s];
   } else {
-    if (!target && t >= resume && ringAt === Infinity) target = dock;
+    if (!target && t >= resume && ringAt === Infinity && air === 0)
+      walkTo(dock);
     if (target) {
       dx = target.x - px;
       dz = target.z - pz;
     }
   }
-  const distance = Math.hypot(dx, dz),
-    moving = distance > 0.015;
-  if (moving) {
-    const step = Math.min(distance, dt * (target === dock ? 2.55 : 3.8));
-    px += (dx * step) / distance;
-    pz += (dz * step) / distance;
-    facing = Math.atan2(dx, dz);
-    stride += step * 6.7;
-    foot += step;
-    if (foot > 0.46) {
+  const distance = Math.hypot(dx, dz);
+  let moved = 0;
+  if (distance > 0.025) {
+    const run = keys.has("ShiftLeft") || keys.has("ShiftRight");
+    const speed = run ? 7.5 : going ? 3.1 : 4.2;
+    const step = Math.min(distance, dt * speed);
+    const dest = routes.move(
+      px,
+      pz,
+      (dx * step) / distance,
+      (dz * step) / distance,
+    );
+    moved = Math.hypot(dest.x - px, dest.z - pz);
+    if (moved > 0.0001) facing = Math.atan2(dest.x - px, dest.z - pz);
+    px = dest.x;
+    pz = dest.z;
+    stride += moved * (run ? 4.3 : 5.7);
+    foot += moved;
+    if (foot > 0.5 && air === 0) {
       const stamp = w.prints[steps++ % w.prints.length],
-        side = steps % 2 ? 0.24 : -0.24;
-      stamp.position.set(
-        px + Math.cos(facing) * side,
-        0.023,
-        pz - sin(facing) * side,
-      );
+        side = steps % 2 ? 0.22 : -0.22;
+      const x = px + Math.cos(facing) * side,
+        z = pz - sin(facing) * side;
+      w.align(stamp, x, z);
       stamp.visible = true;
       stamp.userData.time = t;
       foot = 0;
     }
-  } else if (target) {
-    if (target === dock) {
-      home();
-      ringAt = t + 1.02;
-    } else resume = t + 4;
-    target = null;
-    w.marker.visible = false;
+  } else if (target && air === 0) {
+    target = waypoints.shift();
+    if (!target) {
+      if (going) {
+        input.release();
+        home();
+        keys.clear();
+        manual = false;
+        orbiting = false;
+        document.body.classList.add("cinema");
+        ringAt = t + 1.48;
+      } else resume = t + 4;
+      stop();
+    }
   }
-  travel += (Number(moving) - travel) * Math.min(1, dt * 12);
-  if (!moving) facing = 0;
+  travel += (Number(moved > 0.0001) - travel) * Math.min(1, dt * 12);
+  if (!controlled && !target && !manual) facing = 0;
 }
 const palette = {
   "Cherry Red": "#d91e38",
@@ -190,6 +273,7 @@ function showMenu(show) {
   if (show === fitting) return;
   if (show && !free()) return;
   fitting = show;
+  if (show) input.release();
   keys.clear();
   document.body.classList.toggle("fitting", show);
   $("palette").hidden = !show;
@@ -207,7 +291,14 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") showMenu(false);
 });
 function reset(run) {
-  if (!run) home();
+  input.release();
+  home();
+  stop();
+  followBlend = 0;
+  manual = orbiting = false;
+  air = velocity = 0;
+  landing = -2;
+  view.boom = 0;
   playing = run;
   px = -1.79;
   pz = 0;
@@ -226,6 +317,8 @@ function reset(run) {
   showMenu(false);
   document.body.className = run ? "play" : "";
   $("again").hidden = !run;
+  $("mode").hidden = $("atlas").hidden = $("keys").hidden = !run;
+  $("mode").textContent = "Explore";
   $("wake").hidden = run;
   $("hint").hidden = false;
   $("hint").textContent =
@@ -235,10 +328,15 @@ function reset(run) {
 reset(false);
 $("wake").disabled = false;
 $("wake").querySelector("span").textContent = "Click to wake up";
-$("wake").onclick = () => reset(true);
+function wake() {
+  reset(true);
+  input.lock();
+}
+$("wake").onclick = wake;
 $("again").onclick = () => reset(false);
 $("mute").onclick = () => $("mute").setAttribute("aria-pressed", fx.toggle());
 stage.onpointermove = (e) => {
+  if (input.locked()) return;
   const x = e.clientX / innerWidth,
     y = e.clientY / innerHeight;
   if (drag && free()) {
@@ -267,6 +365,10 @@ stage.onpointermove = (e) => {
 };
 stage.onclick = (e) => {
   if (fitting) return;
+  if (input.locked()) {
+    if (t > ringAt) fx.launch(0.5, 0.35);
+    return;
+  }
   if (suppress) {
     suppress = false;
     return;
@@ -279,45 +381,20 @@ stage.onclick = (e) => {
     return;
   }
   if (point === "bell") {
-    steer();
-    target = dock;
-    ringAt = Infinity;
-    nextShow = 13;
-    document.body.className = "play";
-    $("hint").hidden = true;
+    goBell();
     return;
   }
-  if (w.hit(x, y) && (!playing || y < 0.7)) {
-    if (!playing) reset(true);
+  if (w.hit(x, y)) {
+    if (!playing) wake();
     else {
       pet = t;
       fx.pop();
     }
-  } else if (
-    point &&
-    (y > 0.66 || (point.z >= -3 && point.z < 4.6 && Math.abs(point.x) < 7))
-  ) {
+  } else if (point && Math.hypot(point.x, point.z) < 21) {
     steer();
-    target = limit(point.x, point.z);
-    w.marker.position.set(target.x, 0.05, target.z);
-    w.marker.visible = true;
+    walkTo(point);
   } else if (t > ringAt) fx.launch(x, y);
 };
-const fireworks = [
-  [0.08, 0.71, 0.32],
-  [0.63, 0.23, 0.29],
-  [1.04, 0.81, 0.19],
-  [1.5, 0.5, 0.35],
-  [2.12, 0.15, 0.4],
-  [2.75, 0.75, 0.49],
-  [3.4, 0.2, 0.21],
-  [4.1, 0.87, 0.36],
-  [4.55, 0.68, 0.19],
-  [5.3, 0.31, 0.49],
-  [6.05, 0.15, 0.22],
-  [6.7, 0.8, 0.36],
-  [7.4, 0.23, 0.27],
-];
 function frame(now) {
   const dt = Math.min(0.08, (now - last) / 1000);
   last = now;
@@ -325,9 +402,16 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
+  if ($("map").open) {
+    keys.clear();
+    requestAnimationFrame(frame);
+    return;
+  }
   if (fitting) {
     preview(sheep, head, contact, now * 0.001);
     fx.draw(now * 0.001, dt);
+    w.align(contact, 0, 0);
+    cloth(dt, 0, 0, 0, now * 0.001);
     w.draw(view, 0, 0, true);
     requestAnimationFrame(frame);
     return;
@@ -348,15 +432,23 @@ function frame(now) {
   }
   if (since > -0.95 && since < 9.8) $("hint").hidden = true;
   const pass = (a) => playing && prev < ringAt + a && t >= ringAt + a;
-  if (pass(9.8))
-    $("hint").textContent =
-      "Click the snow to walk  |  Click the sky for fireworks";
-
-  if (pass(0)) fx.ring();
+  if (pass(9.9)) document.body.classList.remove("cinema");
+  if (playing) {
+    const near = Math.hypot(px - dock.x, pz - dock.z) < 3;
+    const text = input.locked() ? "Tab / Esc   Free look" : "Tab   Explore";
+    if ($("keys").textContent !== text) $("keys").textContent = text;
+    const hint = going
+      ? "Following the bell…"
+      : near
+        ? "E   Ring the bell"
+        : "WASD  Walk    ·    Shift  Run    ·    Space  Jump    ·    C  Dress up    ·    M  Map";
+    if ($("hint").textContent !== hint) $("hint").textContent = hint;
+  }
+  if (pass(0)) fx.ring(...w.ringPosition());
   for (const [a, x, y] of fireworks) if (pass(a)) fx.launch(x, y, 1.1);
   if (pass(3.25)) document.body.classList.add("final");
   if (pass(7.6)) document.body.classList.add("return");
-  if (since > 9.8) $("hint").hidden = false;
+  if (since > 9.9) $("hint").hidden = false;
   if (since > nextShow) {
     nextShow += 3.4;
     fx.launch(Math.random() < 0.5 ? 0.18 : 0.8, 0.16 + Math.random() * 0.26);
@@ -364,31 +456,49 @@ function frame(now) {
   const returning = smooth((since - 7.6) / 2.4);
   const pan = smooth((since - 0.1) / 2.1) - returning;
   document.body.style.setProperty("--lift", pan * 35 + "vh");
-  const reach = smooth((since + 0.78) / 0.49) - smooth((since - 0.06) / 0.44);
-  const hop = hill((since + 0.67) / 0.76);
+  // Back up, gather, make contact at the apex, land, then sit down.
+  const reach = hill((since + 1.42) / 2.6);
+  const retreat = smooth((since + 1.21) / 0.5) - smooth((since + 0.52) / 0.48);
+  const lunge = smooth((since + 0.53) / 0.53) - smooth(since / 0.59);
+  const hop = Math.max(0, 1 - (since / 0.405) ** 2);
+  const sit = smooth((since - 0.39) / 0.23) - smooth((since - 1.11) / 0.42);
+  const squash =
+    0.14 * hill((since + 0.71) / 0.31) +
+    0.16 * hill((since - 0.36) / 0.28) +
+    0.12 * hill((t - landing) / 0.26) +
+    0.17 * sit;
+  w.powder(since);
   const shake = since > 0 ? sin(since * 9) * Math.exp(-since * 1.68) : 0;
   const awake = smooth(time / 0.42),
     happy = hill((t - pet) / 0.66);
   const jump =
     0.23 * hill(time / 0.48) +
     0.11 * travel * Math.abs(sin(stride)) +
-    0.28 * hop +
+    air +
+    0.72 * hop +
     0.23 * happy;
-  const scale =
-    1.13 - 0.18 * smooth(time / 1.48) - 0.17 * returning + 0.009 * pz;
+  const scale = 1.13 - 0.28 * smooth(time / 1.48);
   base.position.y = -2.73;
-  sheep.position.set(px, jump + 0.045, pz);
+  const x = px - 0.44 * retreat + 0.81 * lunge - 0.18 * sit;
+  const z = pz + 0.11 * retreat;
+  const floor = w.height(x, z);
+  sheep.position.set(x, floor + jump + 0.045, z);
   sheep.scale.set(
     scale,
-    scale * (0.89 + 0.11 * awake + 0.016 * sin(tick * 2.9)),
+    scale * (0.89 - squash + 0.11 * awake + 0.016 * sin(tick * 2.9)),
     scale,
   );
-  const turn = facing + 0.12 * reach - sheep.rotation.y;
+  const turn = facing + 1.04 * reach - sheep.rotation.y;
   sheep.rotation.y +=
     Math.atan2(sin(turn), Math.cos(turn)) * Math.min(1, dt * 11);
   sheep.rotation.z = 0.04 * sin(stride) * travel - 0.055 * reach + 0.09 * happy;
+  head.scale.y = 1 - 0.13 * hill((since + 0.07) / 0.22);
   head.rotation.set(
-    -0.08 - 0.18 * awake - 0.27 * reach - 0.19 * hill(since / 1.65),
+    -0.08 -
+      0.18 * awake -
+      0.14 * reach +
+      0.37 * lunge -
+      0.19 * hill(since / 1.65),
     0.22 * mouse * (1 - awake + returning) -
       0.64 * hill((time - 0.27) / 0.71) +
       0.65 * hill((time - 0.9) / 0.91) +
@@ -399,8 +509,13 @@ function frame(now) {
       0.13 * hill((time - 0.88) / 0.6),
   );
   head.position.y = 1.82 + 0.2 * awake + 0.033 * sin(tick * 2.9);
-  tail.rotation.z =
-    -0.71 + 0.14 * sin(tick * 3) + travel * (0.55 + 0.2 * sin(stride));
+  cloth(
+    dt,
+    travel * (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1.6 : 1),
+    sin(turn) * 5,
+    velocity - (hop ? 8 * since : 0),
+    tick,
+  );
   for (let i = 0; i < 2; i++) {
     ears[i].rotation.z =
       (i * 2 - 1) *
@@ -409,22 +524,20 @@ function frame(now) {
         0.25 * jump +
         0.13 * travel * sin(stride * 2));
     legs[i].rotation.x =
-      0.16 + 0.85 * (1 - awake) + 0.81 * travel * sin(stride + i * Math.PI);
+      0.16 +
+      sit +
+      0.85 * (1 - awake) +
+      0.81 * travel * sin(stride + i * Math.PI);
     const closed = time < 0.11 || tick % 3.7 < 0.1 || happy > 0.7;
     eyes[i].lid.visible = closed;
     eyes[i].open.visible = !closed;
   }
   arm.rotation.z =
-    -1.34 +
-    0.22 * travel * sin(stride) +
-    reach * (2.21 - 0.71 * smooth((since + 0.29) / 0.31));
-  bell.rotation.z = 0.016 * sin(tick * 2) + 0.52 * shake;
-  clapper.rotation.z = -0.71 * shake;
-  cord.rotation.z = 0.08 * shake;
-  cord.position.x = 4.17 + 1.12 * sin(bell.rotation.z);
-  cord.scale.y = 1 + 0.31 * hill((since + 0.29) / 0.57) - 0.26 * reach;
-  contact.position.set(px, 0.04, pz);
+    -1.34 + 0.26 * travel * sin(stride) + 0.45 * hop + 0.24 * sit;
+  bell.rotation.z = 0.016 * sin(tick * 2) + 0.91 * shake;
+  clapper.rotation.z = -0.78 * shake;
   contact.scale.setScalar(scale);
+  w.align(contact, x, z);
   contact.material.opacity = 0.78 / (1 + jump);
   for (const stamp of w.prints)
     if (stamp.visible) {
@@ -443,7 +556,18 @@ function frame(now) {
   const damping = 1 - Math.exp(-dt * 11);
   for (const key of Object.keys(view))
     view[key] += (goal[key] - view[key]) * damping;
-  w.draw(view, (px + 1.79) * awake * (1 - pan), pan * 7.35);
+  const follow = playing
+    ? (1 - smooth((since + 1.45) / 0.74)) * (manual ? 1 : awake)
+    : Number(orbiting);
+  followBlend +=
+    (Math.max(
+      follow,
+      returning * Number(manual || orbiting || input.locked()),
+    ) -
+      followBlend) *
+    damping;
+  w.draw(view, followBlend, pan * 7.35);
+  if (!window.villageReady) window.villageReady = true;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -7,7 +7,8 @@ export function village({ scene, base, mesh, ball, group, paint, shadow }) {
   rand(2027);
   const terrain = new T.PlaneGeometry(112, 112, 128, 144);
   terrain.rotateX(-Math.PI / 2);
-  
+
+  const blocks = [{ x: 5.24, z: -0.38, r: 1.68, h: 5 }];
   const pos = terrain.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
@@ -20,6 +21,25 @@ export function village({ scene, base, mesh, ball, group, paint, shadow }) {
           Math.sin(x * 0.37 + z * 0.21) * 0.65 +
           Math.cos(z * 0.73) * 0.33) +
         T.MathUtils.smoothstep(Math.abs(x), 7, 15) * 0.8,
+    );
+  }
+  // Match the exact triangle split in PlaneGeometry, including sloping terrain.
+  function height(x, z) {
+    const u = ((x + 56) * 128) / 112,
+      v = ((z + 56) * 144) / 112;
+    const i = Math.floor(u),
+      j = Math.floor(v),
+      a = u - i,
+      b = v - j,
+      k = j * 129 + i;
+    if (a + b <= 1)
+      return (
+        pos.getY(k) * (1 - a - b) + pos.getY(k + 1) * a + pos.getY(k + 129) * b
+      );
+    return (
+      pos.getY(k + 130) * (a + b - 1) +
+      pos.getY(k + 1) * (1 - b) +
+      pos.getY(k + 129) * (1 - a)
     );
   }
   terrain.computeVertexNormals();
@@ -81,8 +101,17 @@ export function village({ scene, base, mesh, ball, group, paint, shadow }) {
   const roofColor = 0x552a48,
     wood = 0x542941;
   function cabin(x, y, z, scale, turn) {
+    y = height(x, z);
+    blocks.push({ x, z, r: 1.99 * scale, h: y + 4.25 * scale, house: true });
     const house = group(base, x, y, z);
     house.rotation.y = turn;
+    box(house, wood, 0, -0.42, 0, 3.08, 1, 2.45);
+    // Give the back facades a lit door and windows for the return walk.
+    box(house, wood, 0, 1, -1.22, 0.91, 2, 0.1);
+    box(house, warm, 0, 1.51, -1.28, 0.55, 0.45, 0.04);
+    for (const side of [-1, 1])
+      box(house, warm, side, 1.25, -1.2, 0.48, 0.64, 0.08);
+    glow(house, 0, 1.51, -1.35, 1.65);
     house.scale.setScalar(scale);
     shadow(house, 6, 5, 0.04).material.opacity = 0.7;
     box(house, 0xad5443, 0, 1.08, 0, 3, 2.32, 2.36);
@@ -176,7 +205,8 @@ export function village({ scene, base, mesh, ball, group, paint, shadow }) {
     [-4.87, -5.2],
     [3.7, -6.8],
   ]) {
-    const lamp = group(base, x, 0, z);
+    blocks.push({ x, z, r: 0.18, h: height(x, z) + 2 });
+    const lamp = group(base, x, height(x, z), z);
     box(lamp, wood, 0, 0.74, 0, 0.105, 1.5, 0.105);
     box(lamp, warm, 0, 1.55, 0, 0.29, 0.42, 0.29);
     for (const y of [1.32, 1.8]) box(lamp, wood, 0, y, 0, 0.42, 0.08, 0.42);
@@ -195,13 +225,20 @@ export function village({ scene, base, mesh, ball, group, paint, shadow }) {
       0.04,
       0,
     );
-    spill.rotation.x = -Math.PI / 2;
+    const n = new T.Vector3(
+      height(x - 0.1, z) - height(x + 0.1, z),
+      0.2,
+      height(x, z - 0.1) - height(x, z + 0.1),
+    ).normalize();
+    spill.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), n);
   }
   const leaves = [],
     caps = [],
     trunks = [],
     drifts = [];
   function pine(x, y, z, h) {
+    y = height(x, z);
+    if (Math.hypot(x, z) < 32) blocks.push({ x, z, r: h * 0.206, h: y + h });
     trunks.push([x, y + h * 0.19, z, h * 0.04, h * 0.39]);
     for (let i = 0; i < 4; i++) {
       const r = h * (0.245 - i * 0.038),
@@ -231,18 +268,20 @@ export function village({ scene, base, mesh, ball, group, paint, shadow }) {
     pine(s * 7.6, 0, 2.72, 3.2);
   }
   // Finish the far side of the clearing for the reverse view.
-  for(let i=0;i<100;i++){
-    const angle=i*2.39996,d=21+rand()*18
-    if(Math.cos(angle)>-.58)pine(d*Math.sin(angle),0,d*Math.cos(angle),3+rand()*5)
+  for (let i = 0; i < 100; i++) {
+    const angle = i * 2.39996,
+      d = 21 + rand() * 18;
+    if (Math.cos(angle) > -0.58)
+      pine(d * Math.sin(angle), 0, d * Math.cos(angle), 3 + rand() * 5);
   }
-  for(const side of [-1,1]){
-    pine(side*6.9,0,10.7,5)
-    pine(side*8.4,0,13,4.45)
-    pine(side*12.3,.8,7.5,6.1)
-    cabin(side*6,.8,16,.98,Math.PI+side*.39)
-    cabin(side*14,1,4,.89,-side*1.39)
+  for (const side of [-1, 1]) {
+    pine(side * 6.9, 0, 10.7, 5);
+    pine(side * 8.4, 0, 13, 4.45);
+    pine(side * 12.3, 0.8, 7.5, 6.1);
+    cabin(side * 6, 0.8, 16, 0.98, Math.PI + side * 0.39);
+    cabin(side * 14, 1, 4, 0.89, -side * 1.39);
   }
-  cabin(-1,.5,19,.72,Math.PI-.1)
+  cabin(-1, 0.5, 19, 0.72, Math.PI - 0.1);
   const cone = new T.ConeGeometry(1, 1, 14);
   batch(cone, 0x103453, leaves);
   batch(cone, 0x889add, caps);
@@ -258,5 +297,5 @@ export function village({ scene, base, mesh, ball, group, paint, shadow }) {
       5 + rand() * 4.7,
     ]);
   batch(new T.ConeGeometry(1, 1, 7), 0x879ade, ridge);
-  return { ground, glow };
+  return { ground, glow, height, blocks };
 }

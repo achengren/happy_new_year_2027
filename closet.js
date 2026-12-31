@@ -103,6 +103,8 @@ export function closet($, palette, w, fx) {
     head.rotation.set(-0.16, 0.12 * Math.sin(tick * 1.5), 0.04 + 0.1 * bob);
     head.position.y = 2.02;
     contact.position.set(0, 0.04, 0);
+    contact.rotation.set(-Math.PI / 2, 0, 0);
+    head.scale.y = 1;
     contact.scale.setScalar(1);
     for (const eye of w.eyes) {
       eye.lid.visible = tick % 3.5 < 0.115;

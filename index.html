@@ -9,6 +9,50 @@
   <title>A Tiny Winter Tale · 2027</title>
   <link rel="stylesheet" href="style.css" />
   <body>
+    <div id="loader" role="status">
+      <div>
+        <small>✦　 LITTLE MEADOW　 ✦</small>
+        <h2>A Tiny <i>Winter</i> Tale</h2>
+        <svg id="lamb" viewBox="0 0 100 72" aria-hidden="true">
+          <g stroke="#59364c" stroke-width="7">
+            <path d="M28 48l-7 12M56 48l9 12" />
+          </g>
+          <g fill="#fff6df" stroke="none">
+            <circle cx="16" cy="33" r="8" />
+            <circle cx="29" cy="33" r="14" />
+            <circle cx="39" cy="25" r="14" />
+            <circle cx="54" cy="25" r="14" />
+            <circle cx="55" cy="41" r="15" />
+            <circle cx="33" cy="41" r="15" />
+            <circle cx="44" cy="44" r="15" />
+          </g>
+          <path d="M65 27q0 16-10 21" stroke="#e65955" stroke-width="7" />
+          <g fill="#ffc89c" stroke="none">
+            <ellipse cx="72" cy="28" rx="16" ry="15" />
+            <ellipse cx="57" cy="29" rx="9" ry="5" />
+          </g>
+          <g fill="#fff6df" stroke="none">
+            <circle cx="61" cy="19" r="7" />
+            <circle cx="71" cy="15" r="8" />
+            <circle cx="80" cy="17" r="6" />
+          </g>
+          <circle cx="76" cy="28" r="2" stroke="#492338" fill="#492338" />
+          <path d="M81 35q3 2 5-1" stroke="#492338" />
+        </svg>
+        <div class="rail"><b id="fill"></b></div>
+        <p id="loading">Gathering snowflakes…</p>
+        <button id="retry" hidden>Try again</button>
+      </div>
+    </div>
+    <div id="keys" hidden></div>
+    <dialog id="map">
+      <button id="closeMap" aria-label="Close map">×</button>
+      <small>LITTLE MEADOW</small>
+      <h2>Winter village</h2>
+      <canvas id="chart" width="640" height="640"></canvas>
+      <div>You · gold　 /　 Bell · red</div>
+      <button id="goBell">Walk to the bell</button>
+    </dialog>
     <canvas id="sky"></canvas><canvas id="stage"></canvas
     ><canvas id="snow"></canvas>
     <header>
@@ -47,6 +91,8 @@
       <p>May 2027 be kind to you.</p>
     </div>
     <nav>
+      <button id="mode" hidden title="Switch mouse mode (Tab)">Explore</button>
+      <button id="atlas" hidden title="Village map (M)">Map</button>
       <button id="home" aria-label="Reset view" title="Reset view (R)" hidden>
         <svg viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9" />
@@ -73,6 +119,42 @@
       </button>
       <div id="hint" hidden>Click the sky for fireworks</div>
     </footer>
-    <script type="module" src="main.js"></script>
+    <script type="module">
+      const label = document.getElementById("loading"),
+        bar = document.getElementById("fill");
+      const step = (n, text) => {
+        bar.style.width = n + "%";
+        label.textContent = text;
+      };
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      try {
+        step(10, "Gathering snowflakes…");
+        const fonts = Promise.allSettled(
+          ["16px Story", "italic 16px Story", "16px Round"].map((f) =>
+            document.fonts.load(f),
+          ),
+        );
+        const core = import("./assets/three.module.min.js");
+        await core;
+        step(45, "Lighting the village…");
+        await frame();
+        await import("./main.js");
+        step(85, "Waking up the stars…");
+        await fonts;
+        for (let i = 0; i < 5 && !window.villageReady; i++) await frame();
+        if (!window.villageReady) throw Error("No first frame");
+        await frame();
+        await frame();
+        step(100, "Ready");
+        document.getElementById("loader").classList.add("ready");
+      } catch (error) {
+        console.error(error);
+        label.textContent =
+          "Could not load the village. Check your connection and WebGL 2.";
+        const retry = document.getElementById("retry");
+        retry.hidden = false;
+        retry.onclick = () => location.reload();
+      }
+    </script>
   </body>
 </html>

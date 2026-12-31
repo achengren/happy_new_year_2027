@@ -195,13 +195,13 @@ export function effects(sky, snow) {
     g.globalAlpha = 1;
   }
   return {
-    ring() {
+    ring(x, y) {
       if (on && window.AudioContext) ac ??= new AudioContext();
       flash = 1;
       for (let i = 0; i < 70; i++)
         dust.push({
-          x: W / 2 + 0.417 * H,
-          y: H * 0.56,
+          x: W * x,
+          y: H * y,
           vx: random() * 400 - 200,
           vy: -random() * 400,
           age: 0,

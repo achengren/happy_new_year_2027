@@ -2,17 +2,27 @@
 
 A desktop WebGL 2 greeting for 2027. [Play on GitHub Pages](https://achengren.github.io/happy_new_year_2027/).
 
-Click the sleeping sheep once. It wakes up, looks around, follows the snow to a bell, and pulls the cord. The camera follows the fireworks into the sky and returns to the snow. Click the sky for more fireworks or use Replay to start over.
+Wake the sheep with a click. It turns, walks to the tree, steps back and jumps to ring the bell with its head. The camera follows the fireworks, then returns to the village. Click the sky to launch more fireworks.
 
-Click the snow or use WASD or the arrow keys to take control. After four idle seconds on the first walk, the sheep resumes looking for the bell. After the fireworks you can keep exploring the clearing. Click the bell to play the sequence again.
+## Exploring the village
 
-Drag to orbit 360 degrees, drag vertically to raise or lower the camera, and scroll to zoom. Press R or click the compass to restore the original view. The camera returns automatically for the bell and fireworks.
+- The wake gesture requests mouse capture. Look around by moving the mouse. Tab switches modes, and Escape releases the pointer. If capture is unavailable, drag to look around and click the snow to walk.
+- WASD or arrows move relative to the camera. Hold Shift to run, press Space to jump. Scroll to zoom and press R to center the view.
+- You can take over the first walk. After four idle seconds the sheep resumes its search. After the show there is no automatic return.
+- E walks to the bell. M opens the village map. C opens the closet. Close a panel and click Explore or press Tab to recapture the mouse.
+- Movement is bounded to a clearing with radius 20. Routes and camera clearance use simplified footprints. Terrain heights follow the snow mesh.
 
 Dress Up pauses the walk for a close-up fitting. Combine four headwear choices, three eyewear choices, eight matching colors and three scarf patterns. Spin previews the back, Surprise me rolls a new look and Reset restores the original red scarf. Choices are saved in the current browser. Press Escape or Done to return.
 
 ## Local preview
 
 Run `python -m http.server 8080` in this directory and open http://localhost:8080/ in a WebGL 2 browser. No build step. GitHub Pages serves the root of main.
+
+## Runtime
+
+The loading screen follows module loading, village generation, font readiness and the first render. Its progress bar marks stages, not downloaded bytes. paths.js handles routing, explore.js controls the two input modes, and scarf.js simulates two flexible scarf ends.
+
+The first chapter lives in stories/winter.js. It defines the bell approach point, greeting and firework cues. No personal photos or dates are included.
 
 ## Files and credits
 

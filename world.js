@@ -1,3 +1,4 @@
+import { knit } from "./scarf.js";
 import { outfits } from "./wardrobe.js";
 import { village } from "./village.js";
 import * as T from "./assets/three.module.min.js";
@@ -89,6 +90,8 @@ export function world(canvas) {
   const base = group(scene, 0, -2.22),
     sheep = group(base);
   const contact = shadow(base, 4, 3, 0.04);
+  contact.geometry.dispose();
+  contact.geometry = new T.PlaneGeometry(4, 3, 14, 10);
   const arm = group(sheep, 0.91, 0.91, 0.72);
   ball(arm, white, 0.24, 0, 0, 0.44, 0.277, 0.274);
   const grip = group(arm, 0.56, 0, 0.17);
@@ -174,7 +177,12 @@ export function world(canvas) {
     6.19,
   );
   // Project pointer rays onto the moonlit snow below the character.
-  const { ground, glow: light } = village({
+  const {
+    ground,
+    height,
+    blocks,
+    glow: light,
+  } = village({
     scene,
     base,
     mesh,
@@ -202,21 +210,18 @@ export function world(canvas) {
   );
   marker.rotation.x = -pi / 2;
   marker.visible = false;
-  line(base, red, 0.045, [
-    [4.69, 3.29, 0.27],
-    [4.38, 3.37, 0.72],
-    [4.17, 3.32, 1.12],
+  line(base, red, 0.039, [
+    [5.23, 4.55, -0.18],
+    [4.88, 4.22, 0.45],
+    [4.16, 4.37, 1.13],
   ]);
-  const bell = group(base, 4.17, 3.32, 1.12);
-  bell.scale.setScalar(0.39);
+  const bell = group(base, 4.16, 4.37, 1.13);
+  bell.scale.setScalar(0.37);
   mesh(bell, new T.TorusGeometry(0.32, 0.058, 10, 36), gold, 0, -0.21);
   for (const side of [-1, 1])
     ball(bell, red, side * 0.35, -0.22, 0.21, 0.4, 0.21, 0.16).rotation.z =
       side * 0.4;
   ball(bell, red, 0, -0.22, 0.32, 0.18);
-  const cord = group(base, 4.17, 2.18, 1.12);
-  mesh(cord, new T.CylinderGeometry(0.033, 0.033, 0.63, 12), red, 0, -0.315);
-  mesh(cord, new T.TorusGeometry(0.163, 0.039, 12, 42), gold, 0, -0.78);
   const profile = [
     [1.13, -2.66],
     [1.19, -2.61],
@@ -398,11 +403,8 @@ export function world(canvas) {
   ball(head, 0x562831, 0, -0.151, 1.142, 0.094, 0.061, 0.042);
   const scarf = group(sheep, 0, 1.23, 0.08);
   ball(scarf, red, 0, 0, 0, 1.29, 0.34, 1.08);
-  const tail = group(scarf, 0.87, 0.02, 0.64);
-  ball(scarf, red, 0.93, 0, 0.62, 0.31, 0.28, 0.27);
-  ball(tail, red, 0.49, 0, 0, 0.74, 0.193, 0.175);
-  for (let j of [0.88, 1])
-    ball(tail, 0xffb25d, j, 0, 0, 0.035, 0.16 - (j - 0.88) * 0.17, 0.143);
+  ball(scarf, red, 0.93, 0, 0.62, 0.305, 0.284, 0.294);
+  ball(scarf, red, 0, 0.132, 0, 1.245, 0.269, 1.06).rotation.z = 0.052;
   ball(scarf, gold, 0, -0.2, 1.09, 0.172);
   ball(scarf, dark, 0, -0.26, 1.24, 0.039);
   scarf.scale.x = -1;
@@ -434,10 +436,47 @@ export function world(canvas) {
       return true;
     });
   }
+  const powder = group(base);
+  for (let i = 0; i < 36; i++)
+    ball(powder, white, 0, 0, 0, 0.026 + (i % 5) * 0.013);
+  const normal = new T.Vector3(),
+    axis = new T.Vector3(0, 0, 1);
+  function align(obj, x, z) {
+    const d = 0.14;
+    obj.position.set(x, height(x, z) + 0.038, z);
+    if (obj === contact) {
+      obj.rotation.set(-Math.PI / 2, 0, 0);
+      const coords = obj.geometry.attributes.position;
+      const scale = obj.scale.x;
+      for (let i = 0; i < coords.count; i++) {
+        const dy =
+          height(x + coords.getX(i) * scale, z - coords.getY(i) * scale) -
+          height(x, z);
+        coords.setZ(i, dy / scale);
+      }
+      coords.needsUpdate = true;
+      return;
+    }
+    normal
+      .set(
+        height(x - d, z) - height(x + d, z),
+        d * 2,
+        height(x, z - d) - height(x, z + d),
+      )
+      .normalize();
+    obj.quaternion.setFromUnitVectors(axis, normal);
+  }
+  const look = new T.Vector3(),
+    eye = new T.Vector3(),
+    point = new T.Vector3();
   return {
+    ringPosition() {
+      clapper.getWorldPosition(point).project(camera);
+      return [(point.x + 1) / 2, (1 - point.y) / 2];
+    },
     sheep,
     head,
-    tail,
+    cloth: knit(scarf, fabric, ball, paint),
     ears,
     eyes,
     legs,
@@ -447,7 +486,22 @@ export function world(canvas) {
     clapper,
     contact,
     prints,
-    cord,
+    blocks,
+    height,
+    align,
+    powder(age) {
+      powder.visible = age > 0 && age < 1.8;
+      if (!powder.visible) return;
+      powder.children.forEach((p, i) => {
+        const t = age - (i % 6) * 0.032;
+        p.visible = t >= 0;
+        p.position.set(
+          4.18 + Math.sin(2.4 * i) * (0.3 + t * 1.46) - t,
+          3.64 + (i % 4) * 0.16 + t * 1.55 - 4 * t * t,
+          1.16 + Math.cos(2.4 * i) * (0.16 + t),
+        );
+      });
+    },
     dress: outfits({
       head,
       group,
@@ -465,32 +519,51 @@ export function world(canvas) {
     marker,
     groundAt(x, y) {
       ray.setFromCamera({ x: x * 2 - 1, y: 1 - 2 * y }, camera);
-      if (ray.intersectObjects([bell, cord]).length) return "bell";
+      if (ray.intersectObject(bell).length) return "bell";
       return ray.intersectObject(ground)[0]?.point;
     },
-    draw(view, follow, pan, preview) {
+    draw(view, follow, pan, preview = false) {
       const { yaw, pitch, zoom } = view;
-      // Ease toward a closer orbit around the sheep when leaving the opening shot.
-      const side = T.MathUtils.smoothstep(Math.abs(Math.sin(yaw)), 0.24, 0.97);
-      const weight = Math.min(
-        1,
-        Math.abs(Math.sin(yaw * 0.5)) * 2.5 +
-          Math.abs(zoom - 1) * 2 +
-          pitch * 1.5,
-      );
-      const focusX = T.MathUtils.lerp(follow * 0.35, sheep.position.x, weight);
-      const focusY = pan - weight * 1.05;
-      const focusZ = T.MathUtils.lerp(-0.12, sheep.position.z, weight);
-      const elevation = 0.066 + pitch + 0.45 * side + 0.1 * weight;
-      const radius = (17.16 + sheep.position.z * 0.4 - weight * 3.75) * zoom;
-      camera.position.set(
-        focusX +
-          Math.sin(yaw) * radius * Math.cos(elevation) +
-          follow * 0.23 * (1 - weight),
-        focusY * (1 - pan / 7.35) + radius * Math.sin(elevation),
-        focusZ + Math.cos(yaw) * radius * Math.cos(elevation),
-      );
-      camera.lookAt(focusX, focusY, focusZ);
+      const x = sheep.position.x,
+        z = sheep.position.z;
+      const weight = follow;
+      const focusY =
+        height(x, z) -
+        1.19 +
+        Math.max(0, sheep.position.y - height(x, z) - 0.22) * 0.56;
+      const radius = 12.4 * zoom;
+      let angle = 0.29 + pitch;
+      // Sweep the boom above nearby roofs and trees. Pull in over steep slopes.
+      const sx = Math.sin(yaw),
+        sz = Math.cos(yaw);
+      if (weight > 0) {
+        for (const b of blocks) {
+          const along = (b.x - x) * sx + (b.z - z) * sz;
+          const side = Math.abs((b.x - x) * sz - (b.z - z) * sx);
+          const r = b.r + 0.21;
+          if (along <= 0 || along > radius + r || side >= r) continue;
+          const edge = along - Math.sqrt(r * r - side * side);
+          if (edge > radius * Math.cos(angle)) continue;
+          const top = b.h - 2.73 - focusY + 0.24;
+          angle = Math.max(angle, Math.atan2(top, Math.max(0.2, edge)));
+        }
+      }
+      angle = Math.min(1.32, angle);
+      view.boom = Math.max(angle, (view.boom || angle) * 0.92 + angle * 0.08);
+      angle = view.boom;
+      look.set(0, pan, -0.12).lerp(point.set(x, focusY, z), weight);
+      eye
+        .set(0, 1.14, 17)
+        .lerp(
+          point.set(
+            x + sx * radius * Math.cos(angle),
+            focusY + radius * Math.sin(angle),
+            z + sz * radius * Math.cos(angle),
+          ),
+          weight,
+        );
+      camera.position.copy(eye);
+      camera.lookAt(look);
       if (preview) {
         const offset = -Math.min(1.6, innerWidth / innerHeight);
         camera.position.set(offset, 0.54, 10.6);
