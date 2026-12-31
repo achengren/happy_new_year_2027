@@ -53,6 +53,7 @@ export function world(canvas) {
   scene.add(new T.HemisphereLight(0xfff6f5, 0x9393eb, 1.35));
   put(scene, new T.DirectionalLight(0xffe1b1, 2), -4, 7, 4);
   put(scene, new T.DirectionalLight(0xa1bbff, 2.8), 4, 3, -4);
+  const skyLight = put(scene, new T.DirectionalLight(0xffdda8, 0), 0, 6, -3);
   const flash = put(scene, new T.PointLight(0xffbd72, 0), 0, 3, 3);
   function paint(n, draw) {
     let c = document.createElement("canvas");
@@ -514,6 +515,7 @@ export function world(canvas) {
       white,
     }),
     tree,
+    skyLight,
     flash,
     hit,
     marker,

@@ -1,3 +1,4 @@
+import { fireworkAudio } from "./firework-audio.js";
 const random = Math.random,
   tau = Math.PI * 2;
 export function effects(sky, snow) {
@@ -28,11 +29,14 @@ export function effects(sky, snow) {
   }
   resize();
   addEventListener("resize", resize);
+  const sounds = fireworkAudio();
+  let tint = "#ffcc88";
   let ac,
     on = true;
   function pop(freq = 600, len = 0.15, end = 180) {
     if (!on || !window.AudioContext) return;
     ac ??= new AudioContext();
+    sounds.init(ac);
     if (ac.state === "suspended") ac.resume();
     const osc = ac.createOscillator(),
       gain = ac.createGain(),
@@ -45,33 +49,30 @@ export function effects(sky, snow) {
     osc.start();
     osc.stop(t + len);
   }
-  function burst(x, y, r = 1) {
-    lights.push({ x, y, age: 0, r });
-    const hue = [36, 325, 207, 165, 267, 10][Math.floor(random() * 6)];
-    for (let i = 0; i < 140 * r; i++) {
-      const angle = i * 2.39996,
-        v = H * r * (i % 5 === 0 ? 0.37 : 0.32 * Math.sqrt(random()));
+  function burst({ x, y, r, hue, type }) {
+    tint = 'hsl(' + hue + ',100%,78%)';
+    lights.push({ x, y, age: 0, r, tint });
+    const willow = type === "willow";
+    const count = Math.round((willow ? 126 : 154) * r);
+    const colors = [tint, 'hsl(' + hue + ',100%,55%)', '#fff5ce'];
+    for (let i = 0; i < count; i++) {
+      const angle = i * 2.39996 + random() * .025;
+      const radius = i % 4 ? .87 + .13 * random() : .22 + .57 * random();
+      const speed = H * r * (willow ? .29 : .46) * radius;
       dust.push({
-        x,
-        y,
-        vx: v * Math.cos(angle),
-        vy: v * Math.sin(angle),
-        age: 0,
-        life: 1 + random() * 1.7,
-        c:
-          "hsl(" +
-          (i % 6 ? hue + random() * 22 : 45) +
-          " 100% " +
-          (67 + random() * 30) +
-          "%)",
+        x, y, vx: speed * Math.cos(angle), vy: speed * Math.sin(angle),
+        age: 0, life: willow ? 2.8 + random() * 1.9 : 1.25 + random() * 1.15,
+        c: colors[i % 7 === 0 ? 2 : i % 2], type, phase: random() * tau,
+        split: type === "split" && i % 15 === 1 ? .48 + random() * .25 : 0,
       });
     }
     flash = 1;
-    pop(132, 0.64, 25);
+    if (on) sounds.burst(x / W, r, type);
   }
-  function launch(x, y, r = 1) {
-    rockets.push({ x: x * W, y: y * H, age: 0, r });
-    pop(330, 0.36, 1000);
+  function launch(x, y, r = 1, hue = [38, 330, 199, 274][Math.floor(random()*4)], type = "glitter") {
+    if (rockets.length >= 8 || dust.length > 3200) return;
+    rockets.push({ x: x * W, y: y * H, age: 0, r, hue, type });
+    if (on && ac) sounds.lift(x);
   }
   function trail(x, y) {
     if (dust.length < 2000)
@@ -106,7 +107,7 @@ export function effects(sky, snow) {
     s.fillStyle = "#fff";
     for (const a of flakes) {
       a[1] = (a[1] + dt * (10 + 15 * a[2])) % H;
-      s.globalAlpha = 0.24 + 0.14 * a[2];
+      s.globalAlpha = (0.24 + 0.14 * a[2]) * (1 - Math.min(.75, dust.length / 450));
       s.beginPath();
       s.arc(a[0] + 18 * Math.sin(t * 0.6 + a[1] * 0.005), a[1], a[2], 0, tau);
       s.fill();
@@ -122,7 +123,7 @@ export function effects(sky, snow) {
       g.beginPath();
       g.arc(p.x + 1, y, 3, 0, tau);
       g.fill();
-      if (p.age >= 1) burst(p.x, p.y, p.r);
+      if (p.age >= 1) burst(p);
       return p.age < 1;
     });
     lights = lights.filter((p) => {
@@ -133,35 +134,69 @@ export function effects(sky, snow) {
         0,
         p.x,
         p.y,
-        H * 0.32 * p.r,
+        H * 0.52 * p.r,
       );
-      grad.addColorStop(0, "#ffd4a4");
+      grad.addColorStop(0, "#fffbea");
+      grad.addColorStop(.22, p.tint);
       grad.addColorStop(1, "#ff8a8900");
       g.fillStyle = grad;
-      g.globalAlpha = 0.64 * Math.exp(-p.age * 5);
+      g.globalAlpha = 0.62 * Math.exp(-p.age * 4.3);
       g.fillRect(0, 0, W, H);
       return p.age < 1;
     });
-    g.lineWidth = 1.6;
-    dust = dust.filter((p) => {
+    const children = [];
+    g.lineCap = "round";
+    for (const p of dust) {
       p.age += dt;
-      const f = Math.exp(-dt * 1.95);
-      g.globalAlpha =
-        Math.max(0, 1 - p.age / p.life) * (0.65 + 0.35 * random());
-      g.strokeStyle = g.fillStyle = p.c;
-      g.beginPath();
-      g.moveTo(p.x - p.vx * 0.053, p.y - p.vy * 0.053);
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
+      if (p.age >= p.life) continue;
+      const willow = p.type === "willow";
+      const drag = willow ? 1.08 : 1.85;
+      const f = Math.exp(-dt * drag);
+      const gravity = H * (willow ? .115 : .14);
+      p.x += p.vx * (1 - f) / drag;
+      p.y += p.vy * (1 - f) / drag;
       p.vx *= f;
-      p.vy = p.vy * f + dt * H * 0.12;
-      g.lineTo(p.x, p.y);
-      g.stroke();
-      g.fillRect(p.x, p.y, 2.3, 2.3);
-      g.globalAlpha *= 0.18;
-      g.fillRect(p.x - 2, p.y - 2, 6, 6);
-      return p.age < p.life;
-    });
+      p.vy = p.vy * f + dt * gravity;
+      if (p.split && p.age >= p.split) {
+        p.split = 0;
+        for (let i = 0; i < 14; i++) {
+          const a = i * tau / 14 + p.phase, v = H * (.08 + random() * .1);
+          children.push({ x:p.x, y:p.y, age:0, life:.45 + random() * .55,
+            vx:p.vx * .35 + v * Math.cos(a), vy:p.vy * .35 + v * Math.sin(a),
+            c:i % 2 ? p.c : "#fff6c9", type:"spark", phase:a });
+        }
+      }
+      const fade = Math.min(1, (1 - p.age / p.life) * 1.65);
+      const twinkle = p.type === "glitter" || willow || p.type === "spark";
+      const alpha = fade * (twinkle ? .62 + .38 * Math.sin(p.age * 23 + p.phase) : .9);
+      g.strokeStyle = g.fillStyle = p.c;
+      const tail = Math.min(p.age, willow ? .72 : p.type ? .24 : .055);
+      const steps = willow ? 5 : 2;
+      let x = p.x, y = p.y;
+      // Reconstruct the curved trail backwards from velocity and drag.
+      for (let j = 1; j <= steps; j++) {
+        const back = j * tail / steps, d = Math.expm1(drag * back) / drag;
+        g.globalAlpha = alpha * (1 - (j - .5) / steps);
+        g.lineWidth = willow ? 1.65 : 1.35;
+        g.beginPath();
+        g.moveTo(x, y);
+        x = p.x - p.vx * d;
+        y = p.y - p.vy * d + gravity * (d - back) / drag;
+        g.lineTo(x, y);
+        g.stroke();
+        if (willow && random() < .6) g.fillRect(x + random()*3, y, 2, 2);
+      }
+      g.globalAlpha = alpha * .21;
+      g.fillRect(p.x - 3, p.y - 3, 7, 7);
+      g.globalAlpha = alpha;
+      g.fillStyle = twinkle && alpha < .8 ? p.c : "#fff9e4";
+      g.fillRect(p.x - 1, p.y - 1, 2.4, 2.4);
+      if (twinkle && alpha > .97) {
+        g.fillRect(p.x - 4, p.y, 9, 1);
+        g.fillRect(p.x, p.y - 5, 1, 11);
+      }
+    }
+    dust = dust.filter(p => p.age < p.life).concat(children);
     g.globalAlpha = 1;
     flash *= Math.exp(-dt * 6);
     return flash;
@@ -195,7 +230,9 @@ export function effects(sky, snow) {
     g.globalAlpha = 1;
   }
   return {
+    tint: () => tint,
     ring(x, y) {
+      tint = "#ffcc88";
       if (on && window.AudioContext) ac ??= new AudioContext();
       flash = 1;
       for (let i = 0; i < 70; i++)
@@ -209,6 +246,7 @@ export function effects(sky, snow) {
           c: "#ffe69e",
         });
       if (!on || !ac) return;
+      sounds.init(ac);
       const t = ac.currentTime;
       for (const [hz, level, life] of [
         [320, 0.11, 3],
@@ -245,9 +283,12 @@ export function effects(sky, snow) {
     toggle() {
       on = !on;
       if (on) pop();
+      else sounds.clear();
       return on;
     },
     clear() {
+      sounds.clear();
+      flash = 0;
       rockets = [];
       dust = [];
       lights = [];

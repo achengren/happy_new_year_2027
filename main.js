@@ -1,4 +1,4 @@
-import { dock, fireworks, greeting } from "./stories/winter.js";
+import { dock, fireworks, greeting, show } from "./stories/winter.js";
 import { paths } from "./paths.js";
 import { controls } from "./explore.js";
 import { closet } from "./closet.js";
@@ -38,7 +38,7 @@ let t = 0,
   playing = false,
   pet = -5,
   mouse = 0,
-  nextShow = 13;
+  nextShow = show.end + 4;
 // Automatic walking and manual controls share one position and gait.
 const keys = new Set();
 const view = { yaw: 0, pitch: 0, zoom: 1 };
@@ -125,7 +125,7 @@ function free() {
   return (
     !fitting &&
     !$("map").open &&
-    (!playing || ringAt === Infinity || t - ringAt > 9.9)
+    (!playing || ringAt === Infinity || t - ringAt > show.end)
   );
 }
 function stop() {
@@ -158,7 +158,7 @@ function goBell() {
   manual = false;
   keys.clear();
   ringAt = Infinity;
-  nextShow = 13;
+  nextShow = show.end + 4;
   document.body.classList.remove("final", "return");
   walkTo(dock);
 }
@@ -312,7 +312,7 @@ function reset(run) {
   for (const print of w.prints) print.visible = false;
   t = 0;
   pet = -5;
-  nextShow = 13;
+  nextShow = show.end + 4;
   fx.clear();
   showMenu(false);
   document.body.className = run ? "play" : "";
@@ -422,17 +422,17 @@ function frame(now) {
   const time = playing ? t : -1;
   navigate(dt);
   const since = time - ringAt;
-  if (Number.isFinite(ringAt) && since <= 9.9) {
+  if (Number.isFinite(ringAt) && since <= show.end) {
     travel *= Math.exp(-dt * 12);
-    if (since <= 9.9) facing = 0;
+    facing = 0;
   }
   if (since > 3 && since < 7) {
     px = pz = 0;
     stride = 0;
   }
-  if (since > -0.95 && since < 9.8) $("hint").hidden = true;
+  if (since > -0.95 && since < show.end) $("hint").hidden = true;
   const pass = (a) => playing && prev < ringAt + a && t >= ringAt + a;
-  if (pass(9.9)) document.body.classList.remove("cinema");
+  if (pass(show.end)) document.body.classList.remove("cinema");
   if (playing) {
     const near = Math.hypot(px - dock.x, pz - dock.z) < 3;
     const text = input.locked() ? "Tab / Esc   Free look" : "Tab   Explore";
@@ -445,15 +445,15 @@ function frame(now) {
     if ($("hint").textContent !== hint) $("hint").textContent = hint;
   }
   if (pass(0)) fx.ring(...w.ringPosition());
-  for (const [a, x, y] of fireworks) if (pass(a)) fx.launch(x, y, 1.1);
-  if (pass(3.25)) document.body.classList.add("final");
-  if (pass(7.6)) document.body.classList.add("return");
-  if (since > 9.9) $("hint").hidden = false;
+  for (const [a, ...shell] of fireworks) if (pass(a)) fx.launch(...shell);
+  if (pass(show.reveal)) document.body.classList.add("final");
+  if (pass(show.descend)) document.body.classList.add("return");
+  if (since > show.end) $("hint").hidden = false;
   if (since > nextShow) {
     nextShow += 3.4;
     fx.launch(Math.random() < 0.5 ? 0.18 : 0.8, 0.16 + Math.random() * 0.26);
   }
-  const returning = smooth((since - 7.6) / 2.4);
+  const returning = smooth((since - show.descend) / (show.end - show.descend));
   const pan = smooth((since - 0.1) / 2.1) - returning;
   document.body.style.setProperty("--lift", pan * 35 + "vh");
   // Back up, gather, make contact at the apex, land, then sit down.
@@ -544,11 +544,14 @@ function frame(now) {
       stamp.material.opacity = 0.36 * clamp((stamp.userData.time + 4 - t) / 2);
       stamp.visible = stamp.material.opacity > 0;
     }
-  flash.intensity = fx.draw(tick, dt) * 10 + 2 * hill((time - 0.91) / 0.9);
-  if (since > 1.83 && since < 4.21) {
+  const brightness = fx.draw(tick, dt);
+  w.skyLight.color.set(fx.tint());
+  w.skyLight.intensity = brightness * 1.6;
+  flash.intensity = brightness * 10 + 2 * hill((time - 0.91) / 0.9);
+  if (since > show.gather && since < show.reveal + 1) {
     const label = $("ending").querySelector("h1");
     fx.gather(
-      (since - 1.83) / 1.66,
+      (since - show.gather) / 1.66,
       label.getBoundingClientRect(),
       getComputedStyle(label).fontSize,
     );

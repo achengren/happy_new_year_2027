@@ -26,6 +26,8 @@ The first chapter lives in stories/winter.js. It defines the bell approach point
 
 ## Files and credits
 
+- Fireworks audio by [bb_sound_records](https://freesound.org/people/bb_sound_records/sounds/840759/), *Fireworks_Deep_Sub_Blast_With_Crackling_Fall_And_Whistler.wav*, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Excerpts trimmed and transcoded to stereo MP3, layered with gain, speed and pan adjustments in game.
+
 - main.js handles the timeline, input and reactions. world.js builds the original character and bell. effects.js renders snow, fireworks and lettering and synthesizes sound effects.
 - Three.js r180 (MIT), Fraunces and Nunito (OFL) are distributed locally with their licenses in assets. The original generated landscape is kept as a concept reference. village.js constructs the terrain, cabins, lanterns, forest and ridges in 3D. The sky, snow overlay and fireworks use CSS and Canvas.
 - Design studies include [Moments of Happiness](https://moments.epic.net/), [The Aviator](https://github.com/yakudoo/TheAviator), [Fireworks.js](https://github.com/crashmax-dev/fireworks-js), [Advent Calendar 3D](https://github.com/Veba-n/advent-calendar-3d) and [Eteru](https://github.com/SunneV/Eteru-ThreeJS-VFX).
